@@ -69,8 +69,8 @@ const TimeTileComponent: React.FC<TimeTileProps> = ({
           isMobile ? 'text-[10px] px-2 py-0.5' : 'text-[11px] px-2.5 py-0.5'
         } ${
           isRateFlipped
-            ? 'bg-gold-500/20 text-gold-200 border-gold-500/40 shadow-2xs hover:bg-gold-500/30'
-            : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40 shadow-2xs hover:bg-emerald-500/30'
+            ? 'bg-gold-500/20 text-gold-200 border-gold-500/40 shadow-sm hover:bg-gold-500/30'
+            : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40 shadow-sm hover:bg-emerald-500/30'
         }`}
       >
         {isRateFlipped ? (
@@ -111,7 +111,7 @@ const TimeTileComponent: React.FC<TimeTileProps> = ({
         {/* Top Header Row: Flag, City/Country, Animated Weather & Remove Button */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 overflow-hidden min-w-0 pr-1">
-            <FlagIcon countryCode={region.countryCode} alt={region.country} className="w-5 h-3.5 sm:w-6 sm:h-4 rounded-xs shadow-xs shrink-0" />
+            <FlagIcon countryCode={region.countryCode} alt={region.country} className="w-5 h-3.5 sm:w-6 sm:h-4 rounded-sm shadow-sm shrink-0" />
             <div className="truncate">
               <h3 className="font-bold text-xs sm:text-sm text-slate-100 group-hover:text-gold-400 transition-colors truncate leading-tight">
                 {region.city}
@@ -156,11 +156,11 @@ const TimeTileComponent: React.FC<TimeTileProps> = ({
 
           {/* Inline UTC Offset & Temperature Indicator */}
           <div className="flex items-center gap-1 sm:gap-1.5">
-            <span className="inline-flex items-center justify-center text-[9px] sm:text-[10px] font-bold text-gold-400 font-sans tabular-nums bg-gold-500/10 px-1.5 sm:px-2 py-0.5 rounded-full border border-gold-500/30 leading-none shadow-xs">
+            <span className="inline-flex items-center justify-center text-[9px] sm:text-[10px] font-bold text-gold-400 font-sans tabular-nums bg-gold-500/10 px-1.5 sm:px-2 py-0.5 rounded-full border border-gold-500/30 leading-none shadow-sm">
               {utcOffsetStr}
             </span>
             {weather && (
-              <span className="inline-flex items-center justify-center text-[9px] sm:text-[10px] font-bold text-amber-300 font-sans tabular-nums bg-amber-500/10 px-1.5 sm:px-2 py-0.5 rounded-full border border-amber-500/30 leading-none shadow-xs">
+              <span className="inline-flex items-center justify-center text-[9px] sm:text-[10px] font-bold text-amber-300 font-sans tabular-nums bg-amber-500/10 px-1.5 sm:px-2 py-0.5 rounded-full border border-amber-500/30 leading-none shadow-sm">
                 {tempUnit === 'C' ? `${weather.temperatureC}°C` : `${weather.temperatureF}°F`}
               </span>
             )}

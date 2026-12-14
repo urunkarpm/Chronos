@@ -35,6 +35,7 @@ interface PinnedDrawerProps {
   is24Hour: boolean;
   soundEnabled: boolean;
   referenceRegionId: string | null;
+  referenceTimezone?: string | null;
   onClose: () => void;
   onSetAsReference: (id: string | null) => void;
   currentTime: Date;
@@ -47,6 +48,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
   is24Hour,
   soundEnabled,
   referenceRegionId,
+  referenceTimezone = null,
   onClose,
   onSetAsReference,
   currentTime,
@@ -87,7 +89,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
   const formattedTime = formatTimeInZone(region.timezone, currentTime, is24Hour);
   const utcOffset = getUTCOffsetFormatted(region.timezone, currentTime);
   const solar = calculateSolarInfo(region.lat, region.lng, region.timezone, currentTime);
-  const relativeDiff = getRelativeTimeDifference(region.timezone, referenceRegionId, currentTime);
+  const relativeDiff = getRelativeTimeDifference(region.timezone, referenceTimezone, currentTime);
   const isReference = referenceRegionId === region.id;
 
   return (
@@ -95,7 +97,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
       {/* Mobile Backdrop Overlay - Only active when user explicitly expands full details on mobile */}
       {isExpandedMobile && (
         <div
-          className="fixed inset-0 z-30 bg-navy-950/40 backdrop-blur-xs md:hidden animate-in fade-in duration-200"
+          className="fixed inset-0 z-30 bg-navy-950/40 backdrop-blur-sm md:hidden animate-in fade-in duration-200"
           onClick={() => {
             if (soundEnabled) playUISound('click');
             setIsExpandedMobile(false);
@@ -103,7 +105,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
         />
       )}
 
-      <aside className="fixed inset-x-2.5 bottom-2.5 md:bottom-auto md:top-24 md:right-5 md:left-auto z-40 w-[calc(100%-1.25rem)] md:w-96 md:max-w-sm glass-panel-gold rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-2xl overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 md:slide-in-from-right-4">
+      <aside className="fixed inset-x-2.5 bottom-[max(10px,env(safe-area-inset-bottom))] md:bottom-auto md:top-24 md:right-5 md:left-auto z-40 md:w-96 md:max-w-sm glass-panel-gold rounded-2xl md:rounded-3xl p-3.5 md:p-6 shadow-2xl overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 md:slide-in-from-right-4">
         {/* Mobile Drag Indicator Bar */}
         <div
           role="button"
@@ -126,7 +128,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
         {/* Top Header Row */}
         <div className="flex items-center justify-between pb-2 md:pb-3.5 border-b border-gold-500/20">
           <div className="flex items-center gap-2.5 min-w-0 pr-2">
-            <FlagIcon countryCode={region.countryCode} alt={region.country} className="w-7 h-4.5 rounded-xs shadow-xs shrink-0" />
+            <FlagIcon countryCode={region.countryCode} alt={region.country} className="w-7 h-4.5 rounded-sm shadow-sm shrink-0" />
             <div className="min-w-0">
               <h2 className="text-base md:text-xl font-serif font-black tracking-wider text-slate-100 flex items-center gap-1.5 truncate">
                 <span className="truncate">{region.city}</span>
@@ -213,7 +215,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
                 }}
                 className={`px-1.5 py-0.5 rounded-md transition-all ${
                   tempUnit === 'C'
-                    ? 'bg-gold-500 text-navy-950 font-black shadow-xs'
+                    ? 'bg-gold-500 text-navy-950 font-black shadow-sm'
                     : 'text-slate-400 font-semibold hover:text-slate-200'
                 }`}
                 title="Switch unit to Celsius (°C)"
@@ -228,7 +230,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
                 }}
                 className={`px-1.5 py-0.5 rounded-md transition-all ${
                   tempUnit === 'F'
-                    ? 'bg-gold-500 text-navy-950 font-black shadow-xs'
+                    ? 'bg-gold-500 text-navy-950 font-black shadow-sm'
                     : 'text-slate-400 font-semibold hover:text-slate-200'
                 }`}
                 title="Switch unit to Fahrenheit (°F)"
@@ -269,7 +271,7 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
         </div>
 
         {/* Detailed Sections: Always visible on Desktop, collapsible on Mobile */}
-        <div className={`${isExpandedMobile ? 'block' : 'hidden md:block'} space-y-3 mt-3 pt-3 border-t border-slate-800/80 max-h-[45vh] md:max-h-none overflow-y-auto custom-scrollbar`}>
+        <div className={`${isExpandedMobile ? 'block' : 'hidden md:block'} space-y-3 mt-3 pt-3 border-t border-slate-800/80 max-h-[45dvh] md:max-h-none overflow-y-auto custom-scrollbar`}>
           {/* Daylight & Solar Cycle Bar */}
           <div className="p-3.5 rounded-xl md:rounded-2xl bg-navy-900/70 border border-slate-800/90 backdrop-blur-md">
             <div className="flex items-center justify-between text-xs mb-2">

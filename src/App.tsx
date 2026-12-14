@@ -285,6 +285,11 @@ export function App() {
     [allRegions, pinnedRegionId]
   );
 
+  const referenceTimezone = useMemo(
+    () => (referenceRegionId ? allRegions.find((r) => r.id === referenceRegionId)?.timezone || null : null),
+    [allRegions, referenceRegionId]
+  );
+
   // Handlers
   const handleSelectRegion = useCallback((region: TimeRegion) => {
     setAllRegions((prev) => (prev.some((r) => r.id === region.id) ? prev : [...prev, region]));
@@ -350,7 +355,7 @@ export function App() {
 
       {/* Floating Apple VisionOS / iOS 18 Liquid Glass Top Island */}
       <div
-        className={`fixed top-2 sm:top-4 inset-x-2 sm:inset-x-6 z-30 max-w-7xl mx-auto transition-all duration-500 transform ${
+        className={`fixed top-[max(8px,env(safe-area-inset-top))] sm:top-4 inset-x-2.5 sm:inset-x-6 z-30 max-w-7xl mx-auto transition-all duration-500 transform ${
           isExploreMode
             ? '-translate-y-[150%] opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100 pointer-events-auto'
@@ -383,7 +388,7 @@ export function App() {
 
       {/* Floating Zen / Explore Mode HUD Bar */}
       {isExploreMode && (
-        <div className="fixed top-4 inset-x-3 sm:inset-x-6 z-40 max-w-xl mx-auto pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-[max(12px,env(safe-area-inset-top))] sm:top-4 inset-x-2.5 sm:inset-x-6 z-40 max-w-xl mx-auto pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-300">
           <div className="glass-panel-gold rounded-full px-3 sm:px-4 py-2 border border-gold-500/30 shadow-[0_10px_35px_rgba(0,0,0,0.6)] backdrop-blur-xl flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <span className="flex h-2 w-2 relative">
@@ -487,7 +492,7 @@ export function App() {
 
       {/* Floating Timezone Tiles Overlay - Horizontal Swipe Deck on Mobile, Responsive Grid on Desktop */}
       <div
-        className={`fixed inset-x-0 bottom-[max(6px,calc(6px+env(safe-area-inset-bottom)))] sm:bottom-8 z-20 px-3 sm:px-6 transition-all duration-500 transform ${
+        className={`fixed inset-x-0 bottom-[max(8px,env(safe-area-inset-bottom))] sm:bottom-8 z-20 px-2.5 sm:px-6 transition-all duration-500 transform ${
           pinnedRegionId || isExploreMode
             ? 'translate-y-[130%] opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100 pointer-events-auto'
@@ -495,24 +500,20 @@ export function App() {
       >
         <div className="max-w-7xl mx-auto">
           {/* Mobile Swipe Cue Banner */}
-          <div className="sm:hidden flex items-center justify-between text-[11px] font-sans text-slate-400 px-1 mb-1 font-medium">
+          <div className="sm:hidden flex items-center justify-between text-[11px] font-sans text-slate-400 px-0.5 mb-1.5 font-medium">
             <span>Swipe cities horizontally &rarr;</span>
             <span className="badge-gold text-[9px] py-0.5">{visibleTiles.length} Active</span>
           </div>
 
-          <div className="flex sm:grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5 items-stretch overflow-x-auto sm:overflow-x-visible overflow-y-visible sm:overflow-y-auto max-h-none sm:max-h-[38vh] md:max-h-[36vh] pt-1.5 pb-1 px-1 sm:p-1 custom-scrollbar snap-x snap-mandatory touch-pan-x sm:touch-pan-y">
+          <div className="flex sm:grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5 items-stretch overflow-x-auto sm:overflow-x-visible overflow-y-visible sm:overflow-y-auto max-h-none sm:max-h-[38vh] md:max-h-[36vh] pt-1 pb-2 px-0.5 sm:p-1 custom-scrollbar snap-x snap-mandatory touch-pan-x sm:touch-pan-y">
             {visibleTiles.map((region) => (
-              <div key={region.id} className="shrink-0 w-[200px] xs:w-[220px] sm:w-auto snap-center flex flex-col justify-stretch">
+              <div key={region.id} className="shrink-0 w-[216px] xs:w-[232px] sm:w-auto snap-start sm:snap-center flex flex-col justify-stretch">
                 <TimeTile
                   region={region}
                   isPinned={region.id === pinnedRegionId}
                   is24Hour={is24Hour}
                   soundEnabled={soundEnabled}
-                  referenceTimezone={
-                    referenceRegionId
-                      ? allRegions.find((r) => r.id === referenceRegionId)?.timezone || null
-                      : null
-                  }
+                  referenceTimezone={referenceTimezone}
                   onSelect={handleSelectRegion}
                   onRemove={handleRemoveRegion}
                   currentTime={currentTime}
@@ -550,6 +551,7 @@ export function App() {
           is24Hour={is24Hour}
           soundEnabled={soundEnabled}
           referenceRegionId={referenceRegionId}
+          referenceTimezone={referenceTimezone}
           onClose={() => setPinnedRegionId(null)}
           onSetAsReference={setReferenceRegionId}
           currentTime={currentTime}
@@ -560,7 +562,7 @@ export function App() {
 
       {/* Floating Holidays Sidebar Container - Inline with Top Nav and end of last tile in max-w-7xl */}
       <div
-        className={`fixed top-2 sm:top-4 inset-x-2 sm:inset-x-6 z-20 max-w-7xl mx-auto flex justify-end transition-all duration-500 transform ${
+        className={`fixed top-[max(8px,env(safe-area-inset-top))] sm:top-4 inset-x-2.5 sm:inset-x-6 z-20 max-w-7xl mx-auto flex justify-end transition-all duration-500 transform ${
           pinnedRegionId || isExploreMode
             ? 'translate-x-[150%] opacity-0 pointer-events-none'
             : 'translate-x-0 opacity-100 pointer-events-none'

@@ -16,28 +16,26 @@ export const SatelliteTelemetryHUD: React.FC<SatelliteTelemetryHUDProps> = ({
   onFocusSatellite,
   onSelectSatelliteId,
 }) => {
-  if (!satelliteState) return null;
+  const renderCard = (state: SatelliteLiveState) => {
+    const { definition: sat, lat, lng, altKm, velocityKmH, velocityKmS, periodMinutes, inclinationDeg, isInSunlight } = state;
 
-  const { definition: sat, lat, lng, altKm, velocityKmH, velocityKmS, periodMinutes, inclinationDeg, isInSunlight } = satelliteState;
+    // Format coordinates cleanly
+    const latStr = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}`;
+    const lngStr = `${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'W'}`;
 
-  // Format coordinates cleanly
-  const latStr = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}`;
-  const lngStr = `${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'W'}`;
+    // Next / Previous navigation
+    const currentIndex = SATELLITE_CATALOG.findIndex((s) => s.id === sat.id);
+    const prevSat = SATELLITE_CATALOG[(currentIndex - 1 + SATELLITE_CATALOG.length) % SATELLITE_CATALOG.length];
+    const nextSat = SATELLITE_CATALOG[(currentIndex + 1) % SATELLITE_CATALOG.length];
 
-  // Next / Previous navigation
-  const currentIndex = SATELLITE_CATALOG.findIndex((s) => s.id === sat.id);
-  const prevSat = SATELLITE_CATALOG[(currentIndex - 1 + SATELLITE_CATALOG.length) % SATELLITE_CATALOG.length];
-  const nextSat = SATELLITE_CATALOG[(currentIndex + 1) % SATELLITE_CATALOG.length];
-
-  return (
-    <AnimatePresence>
+    return (
       <motion.div
         key={sat.id}
         initial={{ opacity: 0, y: 15, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.96 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="absolute top-[120px] sm:top-[124px] left-3 sm:left-6 z-40 max-w-[calc(100vw-24px)] xs:max-w-sm sm:max-w-md w-full max-h-[calc(100vh-150px)] overflow-y-auto custom-scrollbar bg-navy-950/90 backdrop-blur-xl border border-white/15 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] p-5 text-slate-100 select-none"
+        className="absolute top-[calc(124px+env(safe-area-inset-top))] sm:top-[128px] left-2.5 sm:left-6 z-40 max-w-[calc(100vw-20px)] xs:max-w-sm sm:max-w-md w-full max-h-[calc(100dvh-290px)] sm:max-h-[calc(100dvh-150px)] overflow-y-auto custom-scrollbar bg-navy-950/90 backdrop-blur-xl border border-white/15 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] p-3.5 sm:p-5 text-slate-100 select-none"
       >
         {/* Subtle glowing ambient accent behind header */}
         <div
@@ -157,8 +155,8 @@ export const SatelliteTelemetryHUD: React.FC<SatelliteTelemetryHUDProps> = ({
         {/* Action Controls */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => onFocusSatellite(satelliteState)}
-            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 hover:text-gold-300 border border-gold-500/40 text-xs font-semibold transition-all shadow-[0_0_15px_rgba(245,158,11,0.2)] active:scale-98"
+            onClick={() => onFocusSatellite(state)}
+            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 hover:text-gold-300 border border-gold-500/40 text-xs font-semibold transition-all shadow-[0_0_15px_rgba(245,158,11,0.2)] active:scale-[0.98]"
           >
             <span>🎯</span>
             <span>Track in Orbit</span>
@@ -183,6 +181,12 @@ export const SatelliteTelemetryHUD: React.FC<SatelliteTelemetryHUDProps> = ({
           </div>
         </div>
       </motion.div>
+    );
+  };
+
+  return (
+    <AnimatePresence>
+      {satelliteState ? renderCard(satelliteState) : null}
     </AnimatePresence>
   );
 };

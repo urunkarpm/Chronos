@@ -71,10 +71,10 @@ export const AddCityModal: React.FC<AddCityModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-navy-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl glass-panel-gold rounded-3xl p-6 sm:p-7 shadow-2xl overflow-hidden border border-gold-500/30 max-h-[88vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-navy-950/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-2xl glass-panel-gold rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-2xl overflow-hidden border border-gold-500/30 max-h-[88dvh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 sm:pb-5 border-b border-gold-500/20">
+        <div className="flex items-center justify-between pb-3 sm:pb-5 border-b border-gold-500/20">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-100 font-serif tracking-wide">
               Add Timezone Regions
@@ -96,7 +96,7 @@ export const AddCityModal: React.FC<AddCityModalProps> = ({
         </div>
 
         {/* Search & Filter Controls */}
-        <div className="my-5 flex flex-col sm:flex-row items-center gap-3">
+        <div className="my-3.5 sm:my-5 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
           <div className="relative w-full sm:flex-1">
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
             <input
@@ -148,7 +148,7 @@ export const AddCityModal: React.FC<AddCityModalProps> = ({
                   className="pt-3.5 pb-2 flex items-center justify-between gap-3 p-3 rounded-2xl hover:bg-gold-500/10 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <FlagIcon countryCode={reg.countryCode} alt={reg.country} className="w-6 h-4 rounded-xs shadow-xs shrink-0" />
+                    <FlagIcon countryCode={reg.countryCode} alt={reg.country} className="w-6 h-4 rounded-sm shadow-sm shrink-0" />
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-slate-100 truncate">{reg.city}</div>
                       <div className="text-xs text-slate-400 font-medium truncate mt-0.5">

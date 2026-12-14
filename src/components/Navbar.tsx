@@ -174,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="relative z-30 w-full liquid-glass-header rounded-2xl sm:rounded-3xl shadow-2xl overflow-visible transition-all duration-300">
       {/* Main Top Header Bar */}
-      <div className="px-3.5 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4 min-w-0">
+      <div className="px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4 min-w-0">
         {/* Left: Brand Logo & UTC Badge */}
         <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 shrink">
           <div
@@ -207,7 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             title="Search any location (Press '/')"
             className={`btn-secondary hidden sm:inline-flex items-center gap-1.5 ${
-              isSearchOpen ? 'bg-gold-500/20 text-gold-300 border-gold-500/60 shadow-xs' : ''
+              isSearchOpen ? 'bg-gold-500/20 text-gold-300 border-gold-500/60 shadow-sm' : ''
             }`}
           >
             <Search className="w-3.5 h-3.5 text-gold-400 shrink-0" />
@@ -495,7 +495,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className="p-3 flex items-center justify-between hover:bg-amber-500/20 dark:hover:bg-gold-500/15 cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-3 min-w-0 pr-2">
-                      <FlagIcon countryCode={reg.countryCode} alt={reg.country} className="w-5 h-3.5 rounded-xs shadow-xs shrink-0" />
+                      <FlagIcon countryCode={reg.countryCode} alt={reg.country} className="w-5 h-3.5 rounded-sm shadow-sm shrink-0" />
                       <div className="min-w-0">
                         <div className="text-xs font-black text-black dark:text-slate-100 truncate group-hover:text-amber-900 dark:group-hover:text-gold-400 transition-colors">
                           {reg.city}
@@ -530,7 +530,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Slide-Down Settings & Menu Sheet */}
       {isMobileMenuOpen && (
-        <div className="md:hidden px-4 py-4 border-t border-gold-500/20 bg-navy-950/75 backdrop-blur-md animate-in slide-in-from-top-3 duration-200 space-y-3">
+        <div className="md:hidden px-3.5 py-3.5 max-h-[calc(100dvh-5.5rem)] overflow-y-auto custom-scrollbar border-t border-gold-500/20 bg-navy-950/85 backdrop-blur-md rounded-b-2xl animate-in slide-in-from-top-3 duration-200 space-y-3">
           <div className="flex items-center justify-between text-xs font-sans tabular-nums pb-2.5 border-b border-slate-800/80">
             <span className="text-slate-400 font-medium">Your Local Time</span>
             <span className="text-gold-400 font-bold inline-block min-w-[95px] text-right">{localTimeStr}</span>

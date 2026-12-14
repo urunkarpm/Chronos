@@ -35,6 +35,36 @@ export function scaleAltitude(altKm: number): number {
 }
 
 /**
+ * Lightweight position-only SGP4 propagation for 60/120fps WebGL animation loops.
+ * Skips velocity, orbital period, inclination, and solar shadow calculations.
+ */
+export function getSatellitePosition(
+  sat: SatelliteDefinition,
+  date: Date
+): { lat: number; lng: number; globeAltitude: number } | null {
+  const satrec = getSatrec(sat);
+  if (!satrec) return null;
+
+  try {
+    const pv = satellite.propagate(satrec, date);
+    if (!pv || !pv.position || typeof pv.position === 'boolean') {
+      return null;
+    }
+
+    const gmst = satellite.gstime(date);
+    const gd = satellite.eciToGeodetic(pv.position, gmst);
+
+    return {
+      lat: satellite.degreesLat(gd.latitude),
+      lng: satellite.degreesLong(gd.longitude),
+      globeAltitude: scaleAltitude(gd.height),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Propagate a satellite to calculate real-time geodetic position, velocity, and eclipse state
  */
 export function getSatelliteLiveState(sat: SatelliteDefinition, date: Date): SatelliteLiveState | null {

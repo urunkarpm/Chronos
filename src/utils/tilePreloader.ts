@@ -51,11 +51,10 @@ async function processQueue(urls: string[], maxConcurrent = 14): Promise<void> {
   await Promise.all(workers);
 }
 
-// Generate all Esri imagery and Carto label tile URLs for a given list of regions
+// Generate Esri imagery and label tile URLs for initial world & regional zoom levels
 export function generateRegionTileUrls(regions: TimeRegion[]): string[] {
   const urls: string[] = [];
-  const zoomLevels = [2, 3, 4, 5, 6, 7];
-  const subdomains = ['a', 'b', 'c', 'd'];
+  const zoomLevels = [2, 3, 4];
 
   // Add Photorealistic Globe 3D textures
   urls.push('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg');

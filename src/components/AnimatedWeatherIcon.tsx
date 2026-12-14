@@ -93,7 +93,7 @@ export const AnimatedWeatherIcon: React.FC<AnimatedWeatherIconProps> = ({
         transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
         className="shrink-0"
       >
-        <CloudRain className={`${className} text-blue-300 drop-shadow-xs`} />
+        <CloudRain className={`${className} text-blue-300 drop-shadow-sm`} />
       </motion.div>
     );
   }
@@ -105,7 +105,7 @@ export const AnimatedWeatherIcon: React.FC<AnimatedWeatherIconProps> = ({
         transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
         className="shrink-0"
       >
-        <CloudFog className={`${className} text-slate-300 drop-shadow-xs`} />
+        <CloudFog className={`${className} text-slate-300 drop-shadow-sm`} />
       </motion.div>
     );
   }
@@ -117,7 +117,7 @@ export const AnimatedWeatherIcon: React.FC<AnimatedWeatherIconProps> = ({
         transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
         className="shrink-0"
       >
-        <CloudRain className={`${className} text-blue-400 drop-shadow-xs`} />
+        <CloudRain className={`${className} text-blue-400 drop-shadow-sm`} />
       </motion.div>
     );
   }
@@ -129,7 +129,7 @@ export const AnimatedWeatherIcon: React.FC<AnimatedWeatherIconProps> = ({
         transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
         className="shrink-0"
       >
-        <Snowflake className={`${className} text-cyan-200 drop-shadow-xs`} />
+        <Snowflake className={`${className} text-cyan-200 drop-shadow-sm`} />
       </motion.div>
     );
   }
@@ -152,7 +152,7 @@ export const AnimatedWeatherIcon: React.FC<AnimatedWeatherIconProps> = ({
       transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
       className="shrink-0"
     >
-      <Cloud className={`${className} text-slate-300 drop-shadow-xs`} />
+      <Cloud className={`${className} text-slate-300 drop-shadow-sm`} />
     </motion.div>
   );
 };

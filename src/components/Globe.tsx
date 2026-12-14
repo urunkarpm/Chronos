@@ -3,11 +3,12 @@ import GlobeGL from 'globe.gl';
 import * as THREE from 'three';
 import { TimeRegion } from '../types';
 import { WORLD_COUNTRY_LABELS } from '../data/countryLabels';
-import { formatTimeInZone, getSubsolarPoint } from '../utils/timeUtils';
+import { formatTimeInZone, getSubsolarPoint, escapeHtml } from '../utils/timeUtils';
 import { SATELLITE_CATALOG } from '../data/satellites';
 import { SatelliteDefinition, SatelliteLiveState, SatelliteOrbitalPath } from '../types/satellite';
 import {
   getSatelliteLiveState,
+  getSatellitePosition,
   getSatelliteOrbitalPath,
   createSatellite3DModel,
 } from '../utils/satelliteService';
@@ -24,6 +25,7 @@ interface GlobeProps {
   showSatellites?: boolean;
   onToggleSatellites?: (val: boolean) => void;
   isExploreMode?: boolean;
+  isActive?: boolean;
 }
 
 export const Globe: React.FC<GlobeProps> = ({
@@ -37,11 +39,14 @@ export const Globe: React.FC<GlobeProps> = ({
   showSatellites: externalShowSatellites,
   onToggleSatellites,
   isExploreMode = false,
+  isActive = true,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const globeInstanceRef = useRef<any>(null);
+  const [globeReady, setGlobeReady] = useState(false);
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
   const cloudsMeshRef = useRef<THREE.Mesh | null>(null);
+  const texturesRef = useRef<THREE.Texture[]>([]);
   const cloudsRafRef = useRef<number | null>(null);
 
   // Satellite visibility & tracking state (controlled from App/Navbar or persisted fallback)
@@ -62,6 +67,15 @@ export const Globe: React.FC<GlobeProps> = ({
 
   const showSatellitesRef = useRef<boolean>(showSatellites);
   showSatellitesRef.current = showSatellites;
+
+  const isActiveRef = useRef<boolean>(isActive);
+  isActiveRef.current = isActive;
+
+  const onSelectRegionRef = useRef(onSelectRegion);
+  onSelectRegionRef.current = onSelectRegion;
+
+  const onResetMapRef = useRef(onResetMap);
+  onResetMapRef.current = onResetMap;
 
   const selectedSatelliteIdRef = useRef<string | null>(selectedSatelliteId);
   selectedSatelliteIdRef.current = selectedSatelliteId;
@@ -197,6 +211,8 @@ export const Globe: React.FC<GlobeProps> = ({
       const textureLoader = new THREE.TextureLoader();
       const nightTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg');
       const waterTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-water.png');
+      const cloudsTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-clouds.png');
+      texturesRef.current = [nightTexture, waterTexture, cloudsTexture];
 
       if (globe.globeMaterial()) {
         const mat = globe.globeMaterial();
@@ -210,7 +226,6 @@ export const Globe: React.FC<GlobeProps> = ({
       }
 
       // Volumetric Drifting Clouds Layer floating above Earth's surface
-      const cloudsTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-clouds.png');
       const globeRadius = typeof globe.getGlobeRadius === 'function' ? globe.getGlobeRadius() : 100;
       const cloudsMesh = new THREE.Mesh(
         new THREE.SphereGeometry(globeRadius * 1.004, 75, 75),
@@ -240,61 +255,6 @@ export const Globe: React.FC<GlobeProps> = ({
         satelliteMeshesRef.current.set(sat.id, mesh);
         satelliteGroup.add(mesh);
       }
-
-      // Continuous 60/120 FPS WebGL Animation Loop
-      const animateScene = () => {
-        // 1. Drifting Atmospheric Clouds
-        if (cloudsMeshRef.current) {
-          cloudsMeshRef.current.rotation.y += 0.00035;
-        }
-
-        // 2. Real-Time Butter-Smooth Satellite Orbital Glide (60/120 FPS)
-        if (showSatellitesRef.current && satelliteGroupRef.current && globeInstanceRef.current) {
-          const now = new Date();
-          const nowMs = now.getTime();
-          const globe = globeInstanceRef.current;
-
-          for (const sat of SATELLITE_CATALOG) {
-            const mesh = satelliteMeshesRef.current.get(sat.id);
-            if (!mesh) continue;
-
-            const liveState = getSatelliteLiveState(sat, now);
-            if (!liveState) continue;
-
-            const coords = globe.getCoords ? globe.getCoords(liveState.lat, liveState.lng, liveState.globeAltitude) : null;
-            if (coords) {
-              mesh.position.set(coords.x, coords.y, coords.z);
-
-              // Calculate tangent forward heading direction vector (look ahead by 2 seconds)
-              const aheadDate = new Date(nowMs + 2000);
-              const aheadState = getSatelliteLiveState(sat, aheadDate);
-              if (aheadState) {
-                const aheadCoords = globe.getCoords ? globe.getCoords(aheadState.lat, aheadState.lng, aheadState.globeAltitude) : null;
-                if (aheadCoords) {
-                  mesh.lookAt(aheadCoords.x, aheadCoords.y, aheadCoords.z);
-                }
-              }
-
-              // Pulse the halo aura ring and highlight if selected or hovered
-              const isSelected = sat.id === selectedSatelliteIdRef.current;
-              const isHovered = hoveredSatelliteRef.current?.id === sat.id;
-
-              mesh.traverse((child: any) => {
-                if (child.geometry instanceof THREE.RingGeometry) {
-                  const pulse = (isSelected || isHovered ? 1.35 : 1.0) * (1 + 0.12 * Math.sin(nowMs * 0.004 + sat.noradId));
-                  child.scale.set(pulse, pulse, pulse);
-                  if (child.material) {
-                    child.material.opacity = isSelected || isHovered ? 0.95 : 0.45;
-                  }
-                }
-              });
-            }
-          }
-        }
-
-        cloudsRafRef.current = requestAnimationFrame(animateScene);
-      };
-      animateScene();
 
       // Initial sun position calculation
       const initialSun = getSubsolarPoint(currentTime);
@@ -346,18 +306,23 @@ export const Globe: React.FC<GlobeProps> = ({
             ? 'border-sky-400 bg-navy-950/90 text-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.3)] z-20'
             : 'border-white/15 bg-navy-950/80 text-slate-200 hover:border-gold-400/70 hover:scale-105 z-10';
 
+          const safeCountryCode = escapeHtml(d.countryCode.toLowerCase());
+          const safeCountry = escapeHtml(d.country);
+          const safeCity = escapeHtml(d.city);
+          const safeTime = escapeHtml(d.timeStr);
+
           el.innerHTML = `
             <div class="cursor-pointer group flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-sans font-semibold tracking-wide backdrop-blur-md transition-all duration-300 ${pinnedClass}">
-              <img src="https://flagcdn.com/w40/${d.countryCode.toLowerCase()}.png" class="w-3.5 h-2.5 rounded-2xs object-cover shrink-0 opacity-90 group-hover:opacity-100" alt="${d.country}" />
-              <span class="font-medium truncate max-w-[85px]">${d.city}</span>
-              <span class="font-mono text-[11px] font-bold text-gold-400 ml-0.5">${d.timeStr}</span>
+              <img src="https://flagcdn.com/w40/${safeCountryCode}.png" class="w-3.5 h-2.5 rounded-sm object-cover shrink-0 opacity-90 group-hover:opacity-100" alt="${safeCountry}" />
+              <span class="font-medium truncate max-w-[85px]">${safeCity}</span>
+              <span class="font-mono text-[11px] font-bold text-gold-400 ml-0.5">${safeTime}</span>
             </div>
           `;
 
           el.onclick = (e) => {
             e.stopPropagation();
             if (d.region) {
-              onSelectRegion(d.region);
+              onSelectRegionRef.current(d.region);
             }
           };
 
@@ -456,13 +421,14 @@ export const Globe: React.FC<GlobeProps> = ({
           return;
         }
 
-        onResetMap();
+        onResetMapRef.current();
       };
 
       globeContainer.addEventListener('mousemove', handlePointerMove);
       globeContainer.addEventListener('click', handleClick);
 
       globeInstanceRef.current = globe;
+      setGlobeReady(true);
     } catch (err) {
       console.error('Error initializing GlobeGL:', err);
     }
@@ -488,12 +454,29 @@ export const Globe: React.FC<GlobeProps> = ({
       if (globeInstanceRef.current) {
         if (satelliteGroupRef.current) {
           try {
+            satelliteGroupRef.current.traverse((obj: any) => {
+              if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+                obj.geometry.dispose();
+              }
+              if (obj.material) {
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m: any) => {
+                  if (m && typeof m.dispose === 'function') m.dispose();
+                });
+              }
+            });
             globeInstanceRef.current.scene().remove(satelliteGroupRef.current);
             satelliteGroupRef.current.clear();
           } catch (e) {}
           satelliteGroupRef.current = null;
         }
         satelliteMeshesRef.current.clear();
+        texturesRef.current.forEach((tex) => {
+          try {
+            tex.dispose();
+          } catch (e) {}
+        });
+        texturesRef.current = [];
         if (cloudsMeshRef.current) {
           try {
             globeInstanceRef.current.scene().remove(cloudsMeshRef.current);
@@ -504,9 +487,79 @@ export const Globe: React.FC<GlobeProps> = ({
         }
         globeInstanceRef.current._destructor();
         globeInstanceRef.current = null;
+        setGlobeReady(false);
       }
     };
   }, []);
+
+  // Continuous 60/120 FPS WebGL Animation Loop (paused when Globe is hidden in 2D Flat Map mode)
+  useEffect(() => {
+    if (!globeReady || !isActive) return;
+
+    let cancelled = false;
+    const animateScene = () => {
+      if (cancelled || !isActiveRef.current) return;
+
+      // 1. Drifting Atmospheric Clouds
+      if (cloudsMeshRef.current) {
+        cloudsMeshRef.current.rotation.y += 0.00035;
+      }
+
+      // 2. Real-Time Satellite Orbital Glide (lightweight position-only SGP4 propagation)
+      if (showSatellitesRef.current && satelliteGroupRef.current && globeInstanceRef.current) {
+        const now = new Date();
+        const nowMs = now.getTime();
+        const aheadDate = new Date(nowMs + 2000);
+        const globe = globeInstanceRef.current;
+
+        for (const sat of SATELLITE_CATALOG) {
+          const mesh = satelliteMeshesRef.current.get(sat.id);
+          if (!mesh) continue;
+
+          const pos = getSatellitePosition(sat, now);
+          if (!pos) continue;
+
+          const coords = globe.getCoords ? globe.getCoords(pos.lat, pos.lng, pos.globeAltitude) : null;
+          if (coords) {
+            mesh.position.set(coords.x, coords.y, coords.z);
+
+            const aheadPos = getSatellitePosition(sat, aheadDate);
+            if (aheadPos) {
+              const aheadCoords = globe.getCoords ? globe.getCoords(aheadPos.lat, aheadPos.lng, aheadPos.globeAltitude) : null;
+              if (aheadCoords) {
+                mesh.lookAt(aheadCoords.x, aheadCoords.y, aheadCoords.z);
+              }
+            }
+
+            const isSelected = sat.id === selectedSatelliteIdRef.current;
+            const isHovered = hoveredSatelliteRef.current?.id === sat.id;
+
+            mesh.traverse((child: any) => {
+              if (child.geometry instanceof THREE.RingGeometry) {
+                const pulse = (isSelected || isHovered ? 1.35 : 1.0) * (1 + 0.12 * Math.sin(nowMs * 0.004 + sat.noradId));
+                child.scale.set(pulse, pulse, pulse);
+                if (child.material) {
+                  child.material.opacity = isSelected || isHovered ? 0.95 : 0.45;
+                }
+              }
+            });
+          }
+        }
+      }
+
+      cloudsRafRef.current = requestAnimationFrame(animateScene);
+    };
+
+    cloudsRafRef.current = requestAnimationFrame(animateScene);
+
+    return () => {
+      cancelled = true;
+      if (cloudsRafRef.current !== null) {
+        cancelAnimationFrame(cloudsRafRef.current);
+        cloudsRafRef.current = null;
+      }
+    };
+  }, [globeReady, isActive]);
 
   // Sync real-time solar light position using Globe's 3D coordinate utility
   useEffect(() => {
@@ -617,7 +670,7 @@ export const Globe: React.FC<GlobeProps> = ({
 
       {/* Sleek Floating Hover Tag for Satellites */}
       {showSatellites && hoveredSatellite && !selectedSatelliteState && (
-        <div className="globe-satellite-tooltip absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
+        <div className="globe-satellite-tooltip absolute top-[calc(126px+env(safe-area-inset-top))] sm:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
           <div className="glass-panel-gold rounded-full px-3.5 py-1.5 border border-sky-400/50 text-[11px] font-sans font-semibold text-slate-100 flex items-center gap-2 shadow-[0_0_25px_rgba(56,189,248,0.35)] backdrop-blur-md">
             <span className="text-xs">🛰️</span>
             <span className="font-bold tracking-wide" style={{ color: hoveredSatellite.color }}>
@@ -632,7 +685,7 @@ export const Globe: React.FC<GlobeProps> = ({
 
       {/* 🛰️ Satellite Fleet Toggle Control (Fallback if not controlled externally) */}
       {!onToggleSatellites && (
-        <div className="globe-satellite-toggle absolute top-[72px] sm:top-[76px] left-3 sm:left-6 z-30 flex items-center gap-2 pointer-events-auto">
+        <div className="globe-satellite-toggle absolute top-[calc(76px+env(safe-area-inset-top))] sm:top-[84px] left-2.5 sm:left-6 z-30 flex items-center gap-2 pointer-events-auto">
           <button
             onClick={() => handleToggleSatellites(!showSatellites)}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-semibold backdrop-blur-md transition-all duration-200 shadow-xl active:scale-95 ${
@@ -654,19 +707,17 @@ export const Globe: React.FC<GlobeProps> = ({
       )}
 
       {/* Satellite Telemetry HUD Popover */}
-      {showSatellites && selectedSatelliteState && (
-        <div className="globe-hud-container">
-          <SatelliteTelemetryHUD
-            satelliteState={selectedSatelliteState}
-            onClose={() => {
-              setSelectedSatelliteId(null);
-              setSelectedSatelliteState(null);
-            }}
-            onFocusSatellite={handleFocusSatellite}
-            onSelectSatelliteId={(id) => setSelectedSatelliteId(id)}
-          />
-        </div>
-      )}
+      <div className="globe-hud-container">
+        <SatelliteTelemetryHUD
+          satelliteState={showSatellites ? selectedSatelliteState : null}
+          onClose={() => {
+            setSelectedSatelliteId(null);
+            setSelectedSatelliteState(null);
+          }}
+          onFocusSatellite={handleFocusSatellite}
+          onSelectSatelliteId={(id) => setSelectedSatelliteId(id)}
+        />
+      </div>
     </div>
   );
 };

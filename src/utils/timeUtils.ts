@@ -380,3 +380,18 @@ export function playUISound(type: 'click' | 'zoom' | 'chime' | 'hover' | 'toggle
     // Audio context may be blocked before gesture
   }
 }
+
+const HTML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+/**
+ * Escape untrusted strings before interpolating into HTML templates.
+ */
+export function escapeHtml(str: string): string {
+  return String(str).replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch] || ch);
+}

@@ -61,12 +61,12 @@ export function HolidayWikiModal({
         if (soundEnabled) playUISound('click');
         onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-16 sm:pt-24 pb-4 sm:pb-6 bg-navy-950/80 backdrop-blur-md animate-in fade-in duration-200 pointer-events-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-navy-950/80 backdrop-blur-md animate-in fade-in duration-200 pointer-events-auto"
     >
       {/* Modal Dialog Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg max-h-[85vh] sm:max-h-[80vh] glass-panel-gold rounded-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg max-h-[85dvh] sm:max-h-[80dvh] glass-panel-gold rounded-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col animate-in zoom-in-95 duration-200"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-800/80 bg-navy-950/60 shrink-0">

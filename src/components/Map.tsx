@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, memo } from 'react';
+import React, { useEffect, useRef, useState, memo, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import { Satellite, Layers } from 'lucide-react';
 import L from 'leaflet';
 import { TimeRegion, MapProjection, MapTileTheme, ThemeMode } from '../types';
-import { formatTimeInZone, calculateTerminatorLine, playUISound } from '../utils/timeUtils';
-import { Globe } from './Globe';
+import { formatTimeInZone, calculateTerminatorLine, playUISound, escapeHtml } from '../utils/timeUtils';
+
+const LazyGlobe = lazy(() => import('./Globe').then((m) => ({ default: m.Globe })));
 
 interface MapProps {
   visibleRegions: TimeRegion[];
@@ -88,6 +89,18 @@ export const MapComponent: React.FC<MapProps> = ({
   const markersRef = useRef<globalThis.Map<string, L.Marker>>(new globalThis.Map());
   const terminatorLineRef = useRef<L.Polyline | null>(null);
   const terminatorPolygonRef = useRef<L.Polygon | null>(null);
+  const onSelectRegionRef = useRef(onSelectRegion);
+  onSelectRegionRef.current = onSelectRegion;
+  const onResetMapRef = useRef(onResetMap);
+  onResetMapRef.current = onResetMap;
+
+  // Defer loading heavy Three.js / Globe.gl bundle until user switches to Globe projection
+  const [hasLoadedGlobe, setHasLoadedGlobe] = useState(mapProjection === 'globe');
+  useEffect(() => {
+    if (mapProjection === 'globe' && !hasLoadedGlobe) {
+      setHasLoadedGlobe(true);
+    }
+  }, [mapProjection, hasLoadedGlobe]);
 
   // Default world center view
   const DEFAULT_CENTER: [number, number] = [20, 0];
@@ -162,7 +175,7 @@ export const MapComponent: React.FC<MapProps> = ({
       if (originalEv && (originalEv.target as HTMLElement).closest('.leaflet-marker-icon')) {
         return;
       }
-      onResetMap();
+      onResetMapRef.current();
     });
 
     mapInstanceRef.current = map;
@@ -424,13 +437,19 @@ export const MapComponent: React.FC<MapProps> = ({
         }
       }
 
+      const safeId = escapeHtml(region.id);
+      const safeCountryCode = escapeHtml(region.countryCode.toLowerCase());
+      const safeCountry = escapeHtml(region.country);
+      const safeCity = escapeHtml(region.city);
+      const safeTime = escapeHtml(formattedTime.hoursMinutes);
+
       const htmlContent = `
-        <div class="group cursor-pointer relative flex flex-col items-center select-none" data-region-id="${region.id}">
+        <div class="group cursor-pointer relative flex flex-col items-center select-none" data-region-id="${safeId}">
           <!-- Marker Badge -->
           <div class="marker-badge relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans tabular-nums font-semibold backdrop-blur-md border ${badgeBgClass}">
-            <img src="https://flagcdn.com/w40/${region.countryCode.toLowerCase()}.png" class="w-4 h-3 rounded-xs object-cover inline-block shadow-xs shrink-0" alt="${region.country}" />
-            <span class="font-sans font-semibold tracking-wide marker-city-val ${cityTextClass}">${region.city}</span>
-            <span class="text-[11px] font-bold ml-1 marker-time-val ${timeTextClass}">${formattedTime.hoursMinutes}</span>
+            <img src="https://flagcdn.com/w40/${safeCountryCode}.png" class="w-4 h-3 rounded-sm object-cover inline-block shadow-sm shrink-0" alt="${safeCountry}" />
+            <span class="font-sans font-semibold tracking-wide marker-city-val ${cityTextClass}">${safeCity}</span>
+            <span class="text-[11px] font-bold ml-1 marker-time-val ${timeTextClass}">${safeTime}</span>
           </div>
 
           <!-- Marker Pin Tip -->
@@ -455,7 +474,7 @@ export const MapComponent: React.FC<MapProps> = ({
         (marker as any)._isPinned = isPinned;
         marker.on('click', (e) => {
           L.DomEvent.stopPropagation(e);
-          onSelectRegion(region);
+          onSelectRegionRef.current(region);
         });
         marker.addTo(map);
         currentMarkers.set(region.id, marker);
@@ -496,7 +515,7 @@ export const MapComponent: React.FC<MapProps> = ({
 
         {/* Floating Map Theme Switcher in Flat Map Mode */}
         {!isExploreMode && onToggleMapTheme && (
-          <div className="absolute top-[72px] sm:top-[76px] left-3 sm:left-6 z-20 pointer-events-auto animate-in fade-in duration-300">
+          <div className="absolute top-[calc(76px+env(safe-area-inset-top))] sm:top-[84px] left-2.5 sm:left-6 z-20 pointer-events-auto animate-in fade-in duration-300">
             <div className="flex items-center p-0.5 sm:p-1 bg-navy-950/85 backdrop-blur-md border border-slate-700/60 rounded-xl shadow-xl">
               <button
                 type="button"
@@ -506,7 +525,7 @@ export const MapComponent: React.FC<MapProps> = ({
                 }}
                 className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all duration-200 ${
                   mapTheme === 'satellite'
-                    ? 'bg-gold-500/25 text-gold-300 border border-gold-500/60 shadow-xs'
+                    ? 'bg-gold-500/25 text-gold-300 border border-gold-500/60 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
                 title="Satellite Imagery View"
@@ -522,7 +541,7 @@ export const MapComponent: React.FC<MapProps> = ({
                 }}
                 className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all duration-200 ${
                   mapTheme === 'dark'
-                    ? 'bg-gold-500/25 text-gold-300 border border-gold-500/60 shadow-xs'
+                    ? 'bg-gold-500/25 text-gold-300 border border-gold-500/60 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
                 title="Midnight Tactical Vector View"
@@ -550,18 +569,23 @@ export const MapComponent: React.FC<MapProps> = ({
         }}
         style={{ willChange: 'opacity, transform' }}
       >
-        <Globe
-          visibleRegions={visibleRegions}
-          pinnedRegionId={pinnedRegionId}
-          userRegionId={userRegionId}
-          onSelectRegion={onSelectRegion}
-          onResetMap={onResetMap}
-          is24Hour={is24Hour}
-          currentTime={currentTime}
-          showSatellites={showSatellites}
-          onToggleSatellites={onToggleSatellites}
-          isExploreMode={isExploreMode}
-        />
+        {hasLoadedGlobe && (
+          <Suspense fallback={null}>
+            <LazyGlobe
+              visibleRegions={visibleRegions}
+              pinnedRegionId={pinnedRegionId}
+              userRegionId={userRegionId}
+              onSelectRegion={onSelectRegion}
+              onResetMap={onResetMap}
+              is24Hour={is24Hour}
+              currentTime={currentTime}
+              showSatellites={showSatellites}
+              onToggleSatellites={onToggleSatellites}
+              isExploreMode={isExploreMode}
+              isActive={mapProjection === 'globe'}
+            />
+          </Suspense>
+        )}
       </motion.div>
     </div>
   );

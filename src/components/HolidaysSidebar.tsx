@@ -79,7 +79,7 @@ function StateSelectDropdown({
                   }}
                   className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-gold-500/25 text-gold-300 font-extrabold border border-gold-500/40 shadow-xs'
+                      ? 'bg-gold-500/25 text-gold-300 font-extrabold border border-gold-500/40 shadow-sm'
                       : 'text-slate-200 hover:bg-slate-800/80 hover:text-white'
                   }`}
                 >
@@ -178,7 +178,7 @@ export function HolidaysSidebar({
       {/* 1. MOBILE INTERACTIVE WIDGET (< sm screens: Top Right)    */}
       {/* Sleek, minimal floating pill                              */}
       {/* ========================================================= */}
-      <div className="sm:hidden pointer-events-auto mt-20 transition-all duration-300">
+      <div className="sm:hidden pointer-events-auto mt-[68px] transition-all duration-300">
         {!isMobileExpanded ? (
           /* Compact Mobile Pill */
           <button
@@ -209,11 +209,11 @@ export function HolidaysSidebar({
                 if (soundEnabled) playUISound('click');
                 setIsMobileExpanded(false);
               }}
-              className="fixed inset-0 z-30 bg-navy-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+              className="fixed inset-0 z-30 bg-navy-950/60 backdrop-blur-sm animate-in fade-in duration-200"
             />
 
             {/* Expanded Mobile Dropdown Card */}
-            <div className="fixed inset-x-4 top-20 z-40 max-h-[60vh] flex flex-col glass-panel-gold rounded-2xl shadow-2xl p-4 text-slate-100 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="fixed inset-x-2.5 top-[calc(76px+env(safe-area-inset-top))] z-40 max-h-[62dvh] flex flex-col glass-panel-gold rounded-2xl shadow-2xl p-3.5 text-slate-100 animate-in fade-in slide-in-from-top-2 duration-300">
               {/* Mobile Header */}
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800/80 shrink-0">
                 <div className="flex items-center gap-2">

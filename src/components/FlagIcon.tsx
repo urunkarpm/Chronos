@@ -8,7 +8,7 @@ interface FlagIconProps {
 
 export const FlagIcon: React.FC<FlagIconProps> = ({
   countryCode,
-  className = 'w-5 h-3.5 rounded-xs object-cover inline-block shadow-xs',
+  className = 'w-5 h-3.5 rounded-sm object-cover inline-block shadow-sm',
   alt = '',
 }) => {
   const [hasError, setHasError] = useState(false);
