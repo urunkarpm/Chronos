@@ -139,9 +139,9 @@ export const MapComponent: React.FC<MapProps> = ({
     // High resolution Satellite or Dark Canvas base layer (Zero API key required)
     const baseImagery = L.tileLayer(currentThemeConfig.base, {
       maxZoom: 18,
-      updateWhenZooming: true,
-      updateWhenIdle: false,
-      keepBuffer: 32,
+      updateWhenZooming: false,
+      updateWhenIdle: true,
+      keepBuffer: 4,
       attribution: currentThemeConfig.attributionBase,
       className: 'gpu-accelerated',
       errorTileUrl: TRANSPARENT_TILE_FALLBACK,
@@ -150,9 +150,9 @@ export const MapComponent: React.FC<MapProps> = ({
     // Reference Country, State & City Labels Overlay (Zero API key required)
     const placeLabels = L.tileLayer(currentThemeConfig.labels, {
       maxZoom: 18,
-      updateWhenZooming: true,
-      updateWhenIdle: false,
-      keepBuffer: 32,
+      updateWhenZooming: false,
+      updateWhenIdle: true,
+      keepBuffer: 4,
       attribution: currentThemeConfig.attributionLabels,
       className: 'gpu-accelerated',
       errorTileUrl: TRANSPARENT_TILE_FALLBACK,
@@ -417,7 +417,7 @@ export const MapComponent: React.FC<MapProps> = ({
           if (prevPinned !== isPinned) {
             (existingMarker as any)._isPinned = isPinned;
             if (badgeEl) {
-              badgeEl.className = `marker-badge relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans tabular-nums font-semibold backdrop-blur-md border ${badgeBgClass}`;
+              badgeEl.className = `marker-badge relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans tabular-nums font-semibold border ${badgeBgClass}`;
             }
             if (cityEl) {
               cityEl.className = `font-sans font-semibold tracking-wide marker-city-val ${cityTextClass}`;
@@ -446,7 +446,7 @@ export const MapComponent: React.FC<MapProps> = ({
       const htmlContent = `
         <div class="group cursor-pointer relative flex flex-col items-center select-none" data-region-id="${safeId}">
           <!-- Marker Badge -->
-          <div class="marker-badge relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans tabular-nums font-semibold backdrop-blur-md border ${badgeBgClass}">
+          <div class="marker-badge relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans tabular-nums font-semibold border ${badgeBgClass}">
             <img src="https://flagcdn.com/w40/${safeCountryCode}.png" class="w-4 h-3 rounded-sm object-cover inline-block shadow-sm shrink-0" alt="${safeCountry}" />
             <span class="font-sans font-semibold tracking-wide marker-city-val ${cityTextClass}">${safeCity}</span>
             <span class="text-[11px] font-bold ml-1 marker-time-val ${timeTextClass}">${safeTime}</span>
@@ -507,7 +507,6 @@ export const MapComponent: React.FC<MapProps> = ({
           duration: 0.45,
           ease: [0.16, 1, 0.3, 1],
         }}
-        style={{ willChange: 'opacity, transform' }}
       >
         <div ref={mapContainerRef} className="w-full h-full" />
         {/* Ambient Glow Overlay for Flat Map */}
@@ -567,7 +566,6 @@ export const MapComponent: React.FC<MapProps> = ({
           duration: 0.45,
           ease: [0.16, 1, 0.3, 1],
         }}
-        style={{ willChange: 'opacity, transform' }}
       >
         {hasLoadedGlobe && (
           <Suspense fallback={null}>

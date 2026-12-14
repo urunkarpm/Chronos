@@ -193,9 +193,17 @@ export function App() {
     handleAutoDetectLocation();
   }, [handleAutoDetectLocation]);
 
-  // Pre-download and cache all map tiles in memory for smooth fly-to animations
+  // Pre-download and cache initial map tiles during browser idle time to avoid startup jank
   useEffect(() => {
-    preloadRegionTiles(allRegions);
+    const startPreload = () => {
+      preloadRegionTiles(allRegions);
+    };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = (window as any).requestIdleCallback(startPreload, { timeout: 3000 });
+      return () => (window as any).cancelIdleCallback(idleId);
+    }
+    const timer = setTimeout(startPreload, 2000);
+    return () => clearTimeout(timer);
   }, [allRegions]);
 
 
@@ -290,6 +298,10 @@ export function App() {
     [allRegions, referenceRegionId]
   );
 
+  // Minute-precision Date reference so Map, Globe, and TimeTile (HH:MM) don't re-render every second
+  const minuteBucket = Math.floor(currentTime.getTime() / 60000);
+  const minuteTime = useMemo(() => currentTime, [minuteBucket]);
+
   // Handlers
   const handleSelectRegion = useCallback((region: TimeRegion) => {
     setAllRegions((prev) => (prev.some((r) => r.id === region.id) ? prev : [...prev, region]));
@@ -341,7 +353,7 @@ export function App() {
           onSelectRegion={handleSelectRegion}
           onResetMap={handleResetMap}
           is24Hour={is24Hour}
-          currentTime={currentTime}
+          currentTime={minuteTime}
           resetTrigger={resetTrigger}
           mapProjection={mapProjection}
           mapTheme={mapTheme}
@@ -516,7 +528,7 @@ export function App() {
                   referenceTimezone={referenceTimezone}
                   onSelect={handleSelectRegion}
                   onRemove={handleRemoveRegion}
-                  currentTime={currentTime}
+                  currentTime={minuteTime}
                   tempUnit={tempUnit}
                   baseCurrencyCode={homeCurrency}
                   rates={exchangeRates}

@@ -312,7 +312,7 @@ export const Globe: React.FC<GlobeProps> = ({
           const safeTime = escapeHtml(d.timeStr);
 
           el.innerHTML = `
-            <div class="cursor-pointer group flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-sans font-semibold tracking-wide backdrop-blur-md transition-all duration-300 ${pinnedClass}">
+            <div class="cursor-pointer group flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-sans font-semibold tracking-wide transition-colors duration-200 ${pinnedClass}">
               <img src="https://flagcdn.com/w40/${safeCountryCode}.png" class="w-3.5 h-2.5 rounded-sm object-cover shrink-0 opacity-90 group-hover:opacity-100" alt="${safeCountry}" />
               <span class="font-medium truncate max-w-[85px]">${safeCity}</span>
               <span class="font-mono text-[11px] font-bold text-gold-400 ml-0.5">${safeTime}</span>

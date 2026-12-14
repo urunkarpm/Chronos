@@ -1,77 +1,96 @@
-# CHRONOS — Master the World's Time Zones
+# CHRONOS — Global Time, Weather, Holidays & Orbital Telemetry
 
 ![React](https://img.shields.io/badge/React-18.3.1-blue?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7.3-blue?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4.17-38B2AC?logo=tailwind-css&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6.1.0-646CFF?logo=vite&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-0.185.1-black?logo=three.js&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-gold)
 
-**Chronos** is a high-performance, mobile-optimized, global time zone dashboard featuring an interactive satellite world map, dynamic glassmorphic UI overlays, live 1-second precision time synchronization, solar/daylight cycle calculations, and global location search.
+**Chronos** is a real-time global time zone dashboard and interactive Earth visualizer featuring a dual **2D Satellite/Midnight Flat Map** and **3D WebGL Globe**, live **SGP4 orbital satellite tracking**, airport split-flap clocks, live weather, currency conversion, upcoming holidays, and a mobile-first glassmorphic interface.
 
 ---
 
 ## 🌟 Key Features
 
-- 🛰️ **Interactive High-Resolution Satellite Map**: Built on top of Leaflet.js with GPU-accelerated tile rendering, smooth 120Hz panning, and boundary-locking (`maxBoundsViscosity`) to eliminate void overflow.
-- ⏱️ **Real-Time Global Clock Engine**: 1-second precision clock tick across major world capitals and custom-added regions with 12H/24H format toggles.
-- 📱 **Mobile-Native Horizontal Swipe Deck**: Floating, touch-optimized swipeable time deck with safe-area spacing and dynamic viewport height (`100dvh`) locking to prevent elastic rubber-banding.
-- ☀️ **Solar Cycle & Daylight Calculator**: Calculates live daylight progress, sunrise/sunset times, and day/night indicators for any latitude & longitude on Earth.
-- 🔍 **Global Instant Location Search**: Instant offline & online location lookup supporting thousands of cities, countries, and villages with automatic timezone mapping (`tz-lookup`).
-- 📌 **Center Stage Pinned View & Detailed Drawer**: Pin any city to focus the map and open an expanded panel displaying landmarks, population, exact coordinates, and relative time offsets.
-- 🔊 **UI Soundscape**: Optional audio feedback for clicks, toggles, zoom actions, and time updates.
-- 📑 **Continent Filtering**: Filter visible clocks by continent (*Americas, Europe, Asia, Middle East, Africa, Oceania, Antarctica*).
+- 🗺️ **Dual Map & 3D Globe Projections**:
+  - **2D Flat Map (Leaflet)**: Keyless ArcGIS *Satellite Imagery* and *Midnight* vector themes with a live solar day/night terminator curve and shaded night polygon.
+  - **3D WebGL Globe (Globe.gl + Three.js)**: Lazy-loaded 3D Earth with real-time solar lighting, city night-lights emissive map, ocean specular reflections, drifting volumetric cloud layer, and pulsing city radar rings.
+- 🛰️ **Real-Time SGP4 Orbital Satellite Tracking**:
+  - Tracks cataloged spacecraft in 3D space using pure-JS SGP4 propagation (`satellite.js`), complete with custom Three.js 3D spacecraft models and closed 3D Keplerian orbital trajectory rings.
+  - Click any satellite to open the **Satellite Telemetry HUD** with live velocity (`km/h` & `km/s`), altitude, sub-satellite coordinates, orbital period, inclination, sunlight/eclipse status, and orbit focus tracking.
+- 🧭 **Explore (Zen) Mode**:
+  - Distraction-free fullscreen mode that hides all dashboard chrome while keeping quick projection, map theme, and satellite toggles accessible (`Esc` to exit).
+- ⏱️ **Airport Split-Flap Clocks & Reference Time Comparison**:
+  - 1-second synchronized clock engine across preset and custom-added cities with split-flap typography (`AirportFlipClock`), UTC offset badges, and relative time difference against your local or pinned reference city.
+- 🌤️ **Live Weather, Currency & Government Alerts**:
+  - Real-time temperature (`°C` / `°F`), animated weather icons, interactive flippable currency exchange rate badges against your home currency, and regional disaster/government alert status in the pinned drawer.
+- 📅 **Upcoming Holidays & Wikipedia Context**:
+  - Collapsible Holidays sidebar (with state/region filtering) and an integrated **Holiday Wiki Modal** for quick background reading.
+- 🔍 **Global Instant Location Search & Auto-Detection**:
+  - Local scored search + OpenStreetMap Photon geocoding with automatic IANA timezone resolution (`tz-lookup`), plus one-click user location, currency, and temperature unit detection.
+- 📱 **Mobile-Optimized Layout**:
+  - Horizontal snap-scrolling city deck, collapsible bottom details drawer, safe-area inset support (`env(safe-area-inset-top/bottom)`), and dynamic viewport height (`100dvh`) locking.
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `/` or `Cmd/Ctrl + K` | Open global location search |
+| `Esc` | Exit Explore Mode, close active modal, or unpin selected region |
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Frontend Framework**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- **Build Tool**: [Vite](https://vitejs.dev/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) + PostCSS + Custom Glassmorphism Utilities
-- **Map Engine**: [Leaflet.js](https://leafletjs.com/) with ArcGIS World Imagery Satellite Tiles
-- **Timezone Resolution**: [tz-lookup](https://github.com/dfilatov/tz-lookup) & Native IANA Intl DateTimeFormat APIs
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Animations**: Tailwind Animate & Framer Motion
+- **Frontend**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- **Build & Bundling**: [Vite 6](https://vitejs.dev/) with lazy-loaded 3D Globe chunking and vendor code-splitting
+- **Styling & Animation**: [Tailwind CSS 3.4](https://tailwindcss.com/), [Framer Motion](https://www.framer.com/motion/), [Lottie React](https://lottiereact.com/), [Lucide Icons](https://lucide.dev/)
+- **2D Mapping**: [Leaflet](https://leafletjs.com/) + ArcGIS World Imagery & Dark Canvas tiles
+- **3D Globe & Orbital Math**: [Globe.gl](https://globe.gl/), [Three.js](https://threejs.org/), [satellite.js](https://github.com/shashwatak/satellite-js)
+- **Timezone & Geo**: [tz-lookup](https://github.com/dfilatov/tz-lookup) & `Intl.DateTimeFormat`
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v18.0.0 or higher recommended)
-- `npm` or `yarn` / `pnpm`
+- [Node.js](https://nodejs.org/) v18.0.0 or higher
+- `npm` (or `yarn` / `pnpm`)
 
-### Installation & Local Setup
+### Installation & Local Development
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/urunkarpm/Chronos.git
 
-# 2. Navigate to project directory
+# 2. Navigate to the project directory
 cd Chronos
 
 # 3. Install dependencies
 npm install
 
-# 4. Launch development server
+# 4. Start the development server
 npm run dev
 ```
 
-Open your browser and navigate to `http://localhost:5173`.
+Open `http://localhost:5173` in your browser.
 
 ---
 
-## 📦 Build for Production
+## 📦 Production Build
 
 ```bash
-# Type check and build production bundle
+# Type-check with TypeScript and build optimized production chunks
 npm run build
 
-# Preview production build locally
+# Preview the production build locally
 npm run preview
 ```
 
-The output files will be built into the `dist/` directory, ready for deployment on Vercel, Netlify, or GitHub Pages.
+Production assets are emitted to `dist/`, with the heavy Three.js / Globe.gl bundle split into a deferred chunk loaded only when switching to 3D Globe view.
 
 ---
 
@@ -79,39 +98,56 @@ The output files will be built into the `dist/` directory, ready for deployment 
 
 ```text
 Chronos/
-├── public/                # Static assets & icons
+├── public/                        # Static assets, map textures, and favicon
 ├── src/
-│   ├── components/        # React components
-│   │   ├── AddCityModal.tsx   # Modal for adding custom locations
-│   │   ├── FlagIcon.tsx       # Flag icon generator
-│   │   ├── Footer.tsx         # App footer
-│   │   ├── Map.tsx            # Leaflet map layer & marker rendering
-│   │   ├── Navbar.tsx         # Top glass header, search & continent filter
-│   │   ├── PinnedDrawer.tsx   # Right/Bottom pinned region info drawer
-│   │   └── TimeTile.tsx       # Timezone card component
+│   ├── components/
+│   │   ├── AddCityModal.tsx       # Global city/region search & add modal
+│   │   ├── AirportFlipClock.tsx   # Split-flap digital time readout
+│   │   ├── AnimatedWeatherIcon.tsx# Animated weather condition icons
+│   │   ├── CascadingFlipText.tsx  # Brand header flip typography
+│   │   ├── ChronosLogoMark.tsx    # Custom SVG brand mark
+│   │   ├── FlagIcon.tsx           # Country flag renderer
+│   │   ├── FlipClock.tsx          # Flip clock container
+│   │   ├── FlipDigit.tsx          # Individual animated flip digit
+│   │   ├── Footer.tsx             # App footer
+│   │   ├── Globe.tsx              # 3D WebGL Globe, clouds, solar light & satellites
+│   │   ├── HolidaysSidebar.tsx    # Upcoming holidays drawer & state filter
+│   │   ├── HolidayWikiModal.tsx   # Wikipedia summary modal for holidays
+│   │   ├── Map.tsx                # 2D Leaflet map, terminator & lazy Globe host
+│   │   ├── Navbar.tsx             # Floating glass header, search & mobile menu
+│   │   ├── PinnedDrawer.tsx       # Detailed city drawer (solar, weather, alerts)
+│   │   ├── SatelliteTelemetryHUD.tsx # Live SGP4 telemetry popover
+│   │   ├── Separator.tsx          # Clock colon separator
+│   │   ├── TimeGroup.tsx          # Grouped time display helper
+│   │   └── TimeTile.tsx           # City clock, weather & currency rate card
 │   ├── data/
-│   │   └── timezones.ts       # Preset global cities & continent data
+│   │   ├── countryLabels.ts       # WebGL globe country label coordinates
+│   │   ├── countryMetadata.ts     # Dialing codes & capital metadata
+│   │   ├── satellites.ts          # TLE catalog for tracked orbital spacecraft
+│   │   └── timezones.ts           # Default global regions & continent presets
 │   ├── types/
-│   │   └── index.ts           # TypeScript interfaces & types
+│   │   ├── index.ts               # Core app, weather, holiday & alert types
+│   │   ├── satellite.ts           # Satellite definition & telemetry types
+│   │   └── tz-lookup.d.ts         # Type declarations for tz-lookup
 │   ├── utils/
-│   │   ├── locationService.ts # Location search & geocoding helper
-│   │   └── timeUtils.ts       # Time formatting, UTC offset & solar math
-│   ├── App.tsx            # Main application root
-│   ├── main.tsx           # React DOM entry point
-│   └── index.css          # Tailwind CSS & glassmorphism utilities
-├── index.html             # HTML entry point with viewport-fit=cover
-├── tailwind.config.js     # Tailwind CSS configuration
-├── tsconfig.json          # TypeScript compiler configuration
-└── vite.config.ts         # Vite bundler configuration
+│   │   ├── currencyService.ts     # Exchange rates & currency mapping
+│   │   ├── disasterAlertService.ts# Regional government/disaster alert fetcher
+│   │   ├── holidayService.ts      # Upcoming holidays & state metadata API
+│   │   ├── locationService.ts     # Geocoding search & user location detection
+│   │   ├── satellitePure.ts       # Pure-JS SGP4 entrypoint for browser builds
+│   │   ├── satelliteService.ts    # SGP4 propagation, Keplerian paths & 3D models
+│   │   ├── tilePreloader.ts       # Background map tile & texture preloader
+│   │   ├── timeUtils.ts           # Time formatting, solar math, audio & escaping
+│   │   ├── weatherService.ts      # Open-Meteo weather fetcher & cache
+│   │   └── wikiService.ts         # Wikipedia summary fetcher
+│   ├── App.tsx                    # Root state, localStorage persistence & layout
+│   ├── index.css                  # Tailwind base, glassmorphism & button classes
+│   └── main.tsx                   # React DOM entrypoint
+├── index.html                     # HTML entry with viewport-fit=cover
+├── tailwind.config.js             # Custom xs/sm+ screens, colors & animations
+├── tsconfig.json                  # TypeScript strict configuration
+└── vite.config.ts                 # Vite aliases & manual vendor chunking
 ```
-
----
-
-## 📱 Mobile Optimization Highlights
-
-- **Dynamic Viewport (`100dvh`)**: Completely avoids browser URL bar layout shifts on iOS Safari and Android Chrome.
-- **Fixed Boundary Lock**: Prevents body rubber-banding, elastic overscroll, and black background voids.
-- **Safe Area Insets**: Tile deck positions respect `env(safe-area-inset-bottom)` with a clean 10px screen edge gap.
 
 ---
 

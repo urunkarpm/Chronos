@@ -530,7 +530,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Slide-Down Settings & Menu Sheet */}
       {isMobileMenuOpen && (
-        <div className="md:hidden px-3.5 py-3.5 max-h-[calc(100dvh-5.5rem)] overflow-y-auto custom-scrollbar border-t border-gold-500/20 bg-navy-950/85 backdrop-blur-md rounded-b-2xl animate-in slide-in-from-top-3 duration-200 space-y-3">
+        <div className="md:hidden px-3.5 py-3.5 max-h-[calc(100dvh-5.5rem)] overflow-y-auto custom-scrollbar border-t border-gold-500/25 bg-navy-950/95 backdrop-blur-xl rounded-b-2xl shadow-2xl animate-in slide-in-from-top-3 duration-200 space-y-3">
           <div className="flex items-center justify-between text-xs font-sans tabular-nums pb-2.5 border-b border-slate-800/80">
             <span className="text-slate-400 font-medium">Your Local Time</span>
             <span className="text-gold-400 font-bold inline-block min-w-[95px] text-right">{localTimeStr}</span>
@@ -538,7 +538,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="grid grid-cols-2 gap-2.5">
             {/* Mobile Floating Tactile Glass Projection Switch */}
-            <div className="col-span-2 relative p-1 bg-navy-950/80 border border-slate-700/60 rounded-xl glass-card backdrop-blur-md flex items-center select-none">
+            <div className="col-span-2 relative p-1 bg-navy-900/90 border border-slate-700/60 rounded-xl glass-card backdrop-blur-md flex items-center select-none">
               {/* Sliding Active Pill Background with Framer Motion Spring */}
               <motion.div
                 className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-gradient-to-r from-gold-500/25 to-amber-500/15 border border-gold-400/50 pointer-events-none"
@@ -573,7 +573,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <MapIcon className={`w-4 h-4 shrink-0 ${mapProjection === 'flat' ? 'text-gold-400' : 'text-slate-400'}`} />
                 </motion.div>
-                <span>Flat Map Mode</span>
+                <span>Flat Map</span>
               </button>
 
               {/* Globe Option Segment */}
@@ -597,7 +597,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Globe className={`w-4 h-4 shrink-0 ${mapProjection === 'globe' ? 'text-gold-400' : 'text-slate-400'}`} />
                 </motion.div>
-                <span>3D Globe Mode</span>
+                <span>3D Globe</span>
               </button>
             </div>
 
@@ -609,16 +609,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   if (soundEnabled) playUISound('toggle');
                   onToggleSatellites();
                 }}
-                className={`btn-secondary w-full justify-between ${
+                className={`col-span-2 btn-secondary w-full h-10 px-3.5 justify-between ${
                   showSatellites ? 'border-sky-400/50 text-sky-300' : ''
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <span>🛰️</span>
-                  <span>Satellites Tracking</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="shrink-0">🛰️</span>
+                  <span className="truncate">Satellites Tracking</span>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                     showSatellites ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/30' : 'bg-slate-800 text-slate-400'
                   }`}
                 >
@@ -636,13 +636,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setIsMobileMenuOpen(false);
                   onToggleExploreMode();
                 }}
-                className="btn-secondary w-full justify-between border-gold-500/30 text-gold-300"
+                className="col-span-2 btn-secondary w-full h-10 px-3.5 justify-between border-gold-500/30 text-gold-300"
               >
-                <div className="flex items-center gap-2">
-                  <Maximize2 className="w-3.5 h-3.5 text-gold-400" />
-                  <span>Explore Mode (Hide UI)</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Maximize2 className="w-3.5 h-3.5 text-gold-400 shrink-0" />
+                  <span className="truncate">Explore Mode (Hide UI)</span>
                 </div>
-                <span className="text-[10px] text-gold-400/80 font-bold uppercase tracking-wider">FULLSCREEN</span>
+                <span className="text-[10px] text-gold-400/80 font-bold uppercase tracking-wider shrink-0">FULLSCREEN</span>
               </button>
             )}
 
@@ -652,10 +652,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 if (!soundEnabled) playUISound('chime');
                 onToggleSound();
               }}
-              className="btn-secondary w-full"
+              className="btn-secondary w-full h-10 px-3 min-w-0"
             >
-              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-gold-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
-              <span>Audio: {soundEnabled ? 'ON' : 'OFF'}</span>
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-gold-400 shrink-0" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+              <span className="truncate">Audio: {soundEnabled ? 'ON' : 'OFF'}</span>
             </button>
 
             {/* Reset View */}
@@ -665,10 +665,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setIsMobileMenuOpen(false);
                 onResetView();
               }}
-              className="btn-secondary w-full"
+              className="btn-secondary w-full h-10 px-3 min-w-0"
             >
-              <Compass className="w-3.5 h-3.5 text-gold-400" />
-              <span>Reset Map</span>
+              <Compass className="w-3.5 h-3.5 text-gold-400 shrink-0" />
+              <span className="truncate">Reset Map</span>
             </button>
           </div>
 
@@ -702,7 +702,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onSelectCurrency(curr.code);
                     setIsMobileMenuOpen(false);
                   }}
-                  className={`px-2 py-1 rounded-lg text-xs font-mono flex items-center justify-between ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center justify-between transition-colors ${
                     selectedCurrency === curr.code
                       ? 'bg-gold-500 text-navy-950 font-bold'
                       : 'bg-navy-950/80 text-slate-300 hover:text-white'

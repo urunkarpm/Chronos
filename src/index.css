@@ -105,11 +105,17 @@
 }
 
 .glass-card {
-  background: linear-gradient(135deg, rgba(22, 31, 51, 0.75) 0%, rgba(11, 15, 25, 0.88) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(135deg, rgba(22, 31, 51, 0.88) 0%, rgba(11, 15, 25, 0.94) 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  transition: all 0.25s ease-in-out;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (min-width: 768px) {
+  .glass-card {
+    background: linear-gradient(135deg, rgba(22, 31, 51, 0.75) 0%, rgba(11, 15, 25, 0.88) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 }
 
 .glass-card:hover {

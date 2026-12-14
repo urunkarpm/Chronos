@@ -98,10 +98,10 @@ export function generateRegionTileUrls(regions: TimeRegion[]): string[] {
   return Array.from(new Set(urls));
 }
 
-// Pre-download all map tiles and assets for specified regions into memory
+// Pre-download map tiles and assets for specified regions into memory with low concurrency
 export async function preloadRegionTiles(regions: TimeRegion[]): Promise<void> {
   const tileUrls = generateRegionTileUrls(regions);
-  await processQueue(tileUrls, 14);
+  await processQueue(tileUrls, 4);
 }
 
 // Export cache inspector for diagnostic/status purposes
