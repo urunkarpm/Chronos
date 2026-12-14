@@ -117,7 +117,7 @@ export const MapComponent: React.FC<MapProps> = ({
       attributionControl: false,
       worldCopyJump: false,
       zoomAnimation: true,
-      fadeAnimation: true,
+      fadeAnimation: false,
       markerZoomAnimation: true,
       zoomAnimationThreshold: 10,
       inertia: true,
@@ -140,10 +140,9 @@ export const MapComponent: React.FC<MapProps> = ({
     const baseImagery = L.tileLayer(currentThemeConfig.base, {
       maxZoom: 18,
       updateWhenZooming: false,
-      updateWhenIdle: true,
-      keepBuffer: 4,
+      updateWhenIdle: false,
+      keepBuffer: 6,
       attribution: currentThemeConfig.attributionBase,
-      className: 'gpu-accelerated',
       errorTileUrl: TRANSPARENT_TILE_FALLBACK,
     });
 
@@ -151,10 +150,9 @@ export const MapComponent: React.FC<MapProps> = ({
     const placeLabels = L.tileLayer(currentThemeConfig.labels, {
       maxZoom: 18,
       updateWhenZooming: false,
-      updateWhenIdle: true,
-      keepBuffer: 4,
+      updateWhenIdle: false,
+      keepBuffer: 6,
       attribution: currentThemeConfig.attributionLabels,
-      className: 'gpu-accelerated',
       errorTileUrl: TRANSPARENT_TILE_FALLBACK,
     });
 

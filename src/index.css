@@ -185,11 +185,10 @@
   }
 }
 
-/* 120Hz GPU Compositor Acceleration for Leaflet */
+/* Clean Leaflet Map Container (rely on Leaflet's native GPU transforms without mobile tile-layer thrashing) */
 .leaflet-container {
   background: #e2e8f0 !important;
   font-family: 'Outfit', sans-serif !important;
-  touch-action: pan-x pan-y !important;
   overscroll-behavior: none !important;
 }
 
@@ -197,39 +196,8 @@
   background: #050811 !important;
 }
 
-.leaflet-map-pane,
-.leaflet-tile-pane,
-.leaflet-marker-pane,
-.leaflet-overlay-pane,
-.leaflet-tile-container {
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
 .leaflet-tile {
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   outline: 1px solid transparent;
-  margin: -0.5px !important;
-}
-
-.leaflet-marker-icon {
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
 .leaflet-control-zoom {
