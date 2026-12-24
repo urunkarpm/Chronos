@@ -28,48 +28,69 @@ function isTleUsable(sat: SatelliteDefinition, now = Date.now()): boolean {
     now - epoch.getTime() <= MAX_TLE_AGE_MS && epoch.getTime() <= now + 86400000;
 }
 
-/** Refresh the catalog from CelesTrak's public GP data before calculating positions. */
+/** Refresh orbital elements through the same-origin Vercel API proxy.
+ * This avoids browser CORS failures against CelesTrak and keeps upstream caching server-side.
+ */
+const TLE_CACHE_KEY = 'chronos_satellite_tles_v1';
+
+type CachedTle = { noradId: number; line1: string; line2: string; epoch: string };
+type TleCache = { savedAt: number; satellites: CachedTle[] };
+
+function applyTleUpdates(entries: CachedTle[]): number {
+  let applied = 0;
+  for (const entry of entries) {
+    const sat = SATELLITE_CATALOG.find((item) => item.noradId === entry.noradId);
+    if (!sat) continue;
+    const epoch = parseTleEpoch(entry.line1);
+    if (!epoch || Date.now() - epoch.getTime() > MAX_TLE_AGE_MS || epoch.getTime() > Date.now() + 86400000) continue;
+    if (Number(entry.line1.slice(2, 7)) !== sat.noradId || Number(entry.line2.slice(2, 7)) !== sat.noradId) continue;
+    sat.line1 = entry.line1;
+    sat.line2 = entry.line2;
+    sat.tleEpoch = epoch.toISOString();
+    applied++;
+  }
+  if (applied) satrecCache.clear();
+  return applied;
+}
+
+function restoreFreshCachedTles(): number {
+  try {
+    const raw = localStorage.getItem(TLE_CACHE_KEY);
+    if (!raw) return 0;
+    const cache = JSON.parse(raw) as TleCache;
+    if (!cache || !Array.isArray(cache.satellites)) return 0;
+    if (Date.now() - cache.savedAt > MAX_TLE_AGE_MS) return 0;
+    return applyTleUpdates(cache.satellites);
+  } catch {
+    return 0;
+  }
+}
+
+/** Refresh the catalog from the same-origin proxy; retain a recent good cache on transient failure. */
 export function refreshSatelliteCatalogTles(): Promise<boolean> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
     try {
-      const results = await Promise.all(SATELLITE_CATALOG.map(async (sat) => {
-        try {
-          const url = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${sat.noradId}&FORMAT=json`;
-          const response = await fetch(url, { signal: controller.signal });
-          if (!response.ok) throw new Error(`CelesTrak returned HTTP ${response.status} for ${sat.noradId}`);
-          const payload = await response.json();
-          const item = Array.isArray(payload) ? payload[0] : payload;
-          if (!item?.TLE_LINE1 || !item?.TLE_LINE2) throw new Error(`No TLE data returned for ${sat.noradId}`);
-          const line1 = String(item.TLE_LINE1);
-          const line2 = String(item.TLE_LINE2);
-          if (Number(line1.slice(2, 7)) !== sat.noradId || Number(line2.slice(2, 7)) !== sat.noradId) {
-            throw new Error(`NORAD ID mismatch for ${sat.noradId}`);
-          }
-          const epoch = parseTleEpoch(line1);
-          if (!epoch || Date.now() - epoch.getTime() > MAX_TLE_AGE_MS || epoch.getTime() > Date.now() + 86400000) {
-            throw new Error(`CelesTrak returned stale or invalid TLE data for ${sat.noradId}`);
-          }
-          return { sat, line1, line2, epoch };
-        } catch (error) {
-          console.warn(`Skipping unavailable TLE for ${sat.name}:`, error);
-          return null;
-        }
-      }));
-      const updates = results.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
-      updates.forEach(({ sat, line1, line2, epoch }) => {
-        sat.line1 = line1;
-        sat.line2 = line2;
-        sat.tleEpoch = epoch.toISOString();
+      const response = await fetch('/api/satellites', {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
       });
-      if (updates.length === 0) return false;
-      satrecCache.clear();
+      if (!response.ok) throw new Error(`Satellite data service returned HTTP ${response.status}`);
+      const payload = await response.json();
+      const entries = Array.isArray(payload?.satellites) ? payload.satellites as CachedTle[] : [];
+      const applied = applyTleUpdates(entries);
+      if (!applied) throw new Error('No fresh, valid orbital elements were returned');
+      try {
+        localStorage.setItem(TLE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), satellites: entries }));
+      } catch {
+        // Storage may be unavailable; live data remains usable for this session.
+      }
       return true;
     } catch (error) {
-      console.error('Unable to refresh satellite orbital elements; stale TLEs will not be propagated:', error);
-      return false;
+      console.warn('Live satellite refresh failed; attempting a recent cached TLE set.', error);
+      return restoreFreshCachedTles() > 0;
     } finally {
       window.clearTimeout(timeout);
       refreshPromise = null;
