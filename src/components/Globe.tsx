@@ -226,7 +226,14 @@ export const Globe: React.FC<GlobeProps> = ({
       const nightTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg');
       const waterTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-water.png');
       const cloudsTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-clouds.png');
+      // Night lights are photographic colour data; cloud and water masks remain linear data.
+      nightTexture.colorSpace = THREE.SRGBColorSpace;
       texturesRef.current = [nightTexture, waterTexture, cloudsTexture];
+
+      const maxAnisotropy = globe.renderer().capabilities.getMaxAnisotropy();
+      if (globe.globeMaterial()?.map) {
+        globe.globeMaterial().map!.anisotropy = maxAnisotropy;
+      }
 
       if (globe.globeMaterial()) {
         const mat = globe.globeMaterial() as THREE.MeshPhongMaterial;
