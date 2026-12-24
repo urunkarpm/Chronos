@@ -47,6 +47,7 @@ export const Globe: React.FC<GlobeProps> = ({
   const [globeReady, setGlobeReady] = useState(false);
   const [tleRevision, setTleRevision] = useState(0);
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const sunDirectionUniformRef = useRef(new THREE.Vector3(1, 0, 0));
   const cloudsMeshRef = useRef<THREE.Mesh | null>(null);
   const texturesRef = useRef<THREE.Texture[]>([]);
   const cloudsRafRef = useRef<number | null>(null);
@@ -204,8 +205,9 @@ export const Globe: React.FC<GlobeProps> = ({
         .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
         .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
         .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
-        .atmosphereColor('#38BDF8')
-        .atmosphereAltitude(0.18)
+        // A restrained atmospheric rim reads more like a real limb than a neon halo.
+        .atmosphereColor('#8fb8d2')
+        .atmosphereAltitude(0.105)
         .showAtmosphere(true)
         .showGraticules(false);
 
@@ -219,34 +221,77 @@ export const Globe: React.FC<GlobeProps> = ({
         globe.lights([ambientLight, sunLight]);
       }
 
-      // Configure Night Lights & Ocean Specular Water Glint
+      // Configure Earth surface, ocean response, and a shader-driven day/night terminator.
       const textureLoader = new THREE.TextureLoader();
       const nightTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg');
       const waterTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-water.png');
       const cloudsTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-clouds.png');
+      // Night lights are photographic colour data; cloud and water masks remain linear data.
+      nightTexture.colorSpace = THREE.SRGBColorSpace;
       texturesRef.current = [nightTexture, waterTexture, cloudsTexture];
 
-      if (globe.globeMaterial()) {
-        const mat = globe.globeMaterial();
-        mat.emissiveMap = nightTexture;
-        mat.emissive = new THREE.Color(0xffd580);
-        mat.emissiveIntensity = 0.65;
-        mat.specularMap = waterTexture;
-        mat.specular = new THREE.Color(0x38bdf8);
-        mat.shininess = 28;
-        mat.bumpScale = 10;
+      const maxAnisotropy = globe.renderer().capabilities.getMaxAnisotropy();
+      if (globe.globeMaterial()?.map) {
+        globe.globeMaterial().map!.anisotropy = maxAnisotropy;
       }
 
-      // Volumetric Drifting Clouds Layer floating above Earth's surface
+      if (globe.globeMaterial()) {
+        const mat = globe.globeMaterial() as THREE.MeshPhongMaterial;
+
+        // Keep terrain relief subtle; strong bump/specular values make Earth look like plastic.
+        mat.specularMap = waterTexture;
+        mat.specular = new THREE.Color(0x536b78);
+        mat.shininess = 12;
+        mat.bumpScale = 2.2;
+        mat.emissive.set(0x000000);
+        mat.emissiveIntensity = 0;
+
+        // Blend city lights into the unlit hemisphere with a soft twilight band.
+        // The sun direction is updated from the same astronomical subsolar point as the light.
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uChronosNightMap = { value: nightTexture };
+          shader.uniforms.uChronosSunDirection = { value: sunDirectionUniformRef.current };
+
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              '#include <common>\nvarying vec3 vChronosWorldPosition;'
+            )
+            .replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\nvec4 chronosWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvChronosWorldPosition = chronosWorldPosition.xyz;'
+            );
+
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              '#include <common>\nuniform sampler2D uChronosNightMap;\nuniform vec3 uChronosSunDirection;\nvarying vec3 vChronosWorldPosition;'
+            )
+            .replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+              float chronosSunDot = dot(normalize(vChronosWorldPosition), normalize(uChronosSunDirection));
+              float chronosDaylight = smoothstep(-0.10, 0.14, chronosSunDot);
+              vec3 chronosNightColor = texture2D(uChronosNightMap, vMapUv).rgb;
+              diffuseColor.rgb = mix(diffuseColor.rgb * 0.16 + chronosNightColor * 0.92, diffuseColor.rgb, chronosDaylight);`
+            );
+        };
+        mat.customProgramCacheKey = () => 'chronos-earth-day-night-v1';
+        mat.needsUpdate = true;
+      }
+
+      // Thin cloud deck: use the cloud map as alpha, not as a second opaque-looking Earth.
       const globeRadius = typeof globe.getGlobeRadius === 'function' ? globe.getGlobeRadius() : 100;
       const cloudsMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(globeRadius * 1.004, 75, 75),
-        new THREE.MeshStandardMaterial({
-          map: cloudsTexture,
+        new THREE.SphereGeometry(globeRadius * 1.003, 96, 96),
+        new THREE.MeshPhongMaterial({
+          color: 0xffffff,
+          alphaMap: cloudsTexture,
           transparent: true,
-          opacity: 0.82,
-          blending: THREE.NormalBlending,
-          roughness: 0.9,
+          opacity: 0.24,
+          depthWrite: false,
+          shininess: 2,
+          specular: new THREE.Color(0x111820),
         })
       );
       globe.scene().add(cloudsMesh);
@@ -267,6 +312,7 @@ export const Globe: React.FC<GlobeProps> = ({
       const initialCoords = globe.getCoords ? globe.getCoords(initialSun.lat, initialSun.lng, 4) : null;
       if (initialCoords && sunLightRef.current) {
         sunLightRef.current.position.set(initialCoords.x, initialCoords.y, initialCoords.z);
+        sunDirectionUniformRef.current.set(initialCoords.x, initialCoords.y, initialCoords.z).normalize();
       }
 
       // Pulsing Wave Radar Rings
@@ -578,6 +624,7 @@ export const Globe: React.FC<GlobeProps> = ({
 
     if (sunCoords) {
       sunLightRef.current.position.set(sunCoords.x, sunCoords.y, sunCoords.z);
+      sunDirectionUniformRef.current.set(sunCoords.x, sunCoords.y, sunCoords.z).normalize();
     }
   }, [minuteKey]);
 
@@ -693,8 +740,8 @@ export const Globe: React.FC<GlobeProps> = ({
     <div className="relative w-full h-full bg-navy-950 overflow-hidden select-none">
       <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing z-0" />
 
-      {/* Futuristic Vignette Glow Overlay */}
-      <div className="absolute inset-0 pointer-events-none bg-radial-gradient from-transparent via-transparent to-navy-950/70" />
+      {/* Subtle edge falloff keeps the space framing without tinting the Earth's surface. */}
+      <div className="absolute inset-0 pointer-events-none bg-radial-gradient from-transparent via-transparent to-navy-950/35" />
 
       {/* Sleek Floating Hover Tag for Satellites */}
       {showSatellites && hoveredSatellite && !selectedSatelliteState && (
