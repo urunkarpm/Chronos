@@ -93,6 +93,19 @@ export const MapComponent: React.FC<MapProps> = ({
   onSelectRegionRef.current = onSelectRegion;
   const onResetMapRef = useRef(onResetMap);
   onResetMapRef.current = onResetMap;
+  const visibleRegionsRef = useRef(visibleRegions);
+  visibleRegionsRef.current = visibleRegions;
+  const navigationTarget = pinnedRegionId
+    ? visibleRegions.find((region) => region.id === pinnedRegionId)
+    : (userRegionId ? visibleRegions.find((region) => region.id === userRegionId) : null) ||
+      (userCountryCode
+        ? visibleRegions.find((region) => region.countryCode.toUpperCase() === userCountryCode.toUpperCase())
+        : null) ||
+      visibleRegions[0] ||
+      null;
+  const navigationTargetKey = navigationTarget
+    ? `${navigationTarget.id}:${navigationTarget.lat}:${navigationTarget.lng}`
+    : 'default';
 
   // Defer loading heavy Three.js / Globe.gl bundle until user switches to Globe projection
   const [hasLoadedGlobe, setHasLoadedGlobe] = useState(mapProjection === 'globe');
@@ -178,12 +191,27 @@ export const MapComponent: React.FC<MapProps> = ({
 
     mapInstanceRef.current = map;
 
-    // Direct size invalidation on next animation frame to ensure tile grid renders instantly
+    // Observe actual map-container geometry changes, not every window/visual viewport resize.
+    let resizeRaf = 0;
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          cancelAnimationFrame(resizeRaf);
+          resizeRaf = requestAnimationFrame(() => {
+            if (mapInstanceRef.current === map) {
+              map.invalidateSize({ animate: false, pan: false, debounceMoveend: true });
+            }
+          });
+        })
+      : null;
+    if (resizeObserver && mapContainerRef.current) resizeObserver.observe(mapContainerRef.current);
+
     const raf = requestAnimationFrame(() => {
-      map.invalidateSize({ animate: false });
+      map.invalidateSize({ animate: false, pan: false });
     });
 
     return () => {
+      resizeObserver?.disconnect();
+      cancelAnimationFrame(resizeRaf);
       cancelAnimationFrame(raf);
       map.remove();
       mapInstanceRef.current = null;
@@ -195,16 +223,16 @@ export const MapComponent: React.FC<MapProps> = ({
     };
   }, []);
 
-  // Handle map zoom/pan when pinned region changes or resets with precise visual centering on user location
+  // Programmatic navigation runs only when the selected destination changes.
+  // Panning/zooming the map itself must never be interrupted by a React refresh.
   useEffect(() => {
     if (mapProjection === 'globe') return;
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    // Small delay to allow React DOM layout shifts to complete
-    const timer = setTimeout(() => {
-      map.invalidateSize({ animate: false });
-
+    const timer = window.setTimeout(() => {
+      if (mapInstanceRef.current !== map) return;
+      const regions = visibleRegionsRef.current;
       const isMobile = window.innerWidth < 768;
       let targetRegion: TimeRegion | null = null;
       let targetZoom = 4.5;
@@ -213,7 +241,7 @@ export const MapComponent: React.FC<MapProps> = ({
       let rightDrawerWidth = 0;
 
       if (pinnedRegionId) {
-        targetRegion = visibleRegions.find((r) => r.id === pinnedRegionId) || null;
+        targetRegion = regions.find((r) => r.id === pinnedRegionId) || null;
         if (targetRegion) {
           targetZoom = isMobile ? 6 : 6.5;
           navHeight = isMobile ? 88 : 60;
@@ -221,74 +249,46 @@ export const MapComponent: React.FC<MapProps> = ({
           rightDrawerWidth = isMobile ? 0 : 384;
         }
       } else {
-        // If unpinned, center map directly on user's detected location
         targetRegion =
-          (userRegionId ? visibleRegions.find((r) => r.id === userRegionId) : null) ||
+          (userRegionId ? regions.find((r) => r.id === userRegionId) : null) ||
           (userCountryCode
-            ? visibleRegions.find((r) => r.countryCode.toUpperCase() === userCountryCode.toUpperCase())
+            ? regions.find((r) => r.countryCode.toUpperCase() === userCountryCode.toUpperCase())
             : null) ||
-          visibleRegions[0] ||
-          null;
-
+          regions[0] || null;
         if (targetRegion) {
           targetZoom = isMobile ? 3.2 : 4.0;
           navHeight = isMobile ? 88 : 60;
           bottomDrawerHeight = isMobile ? 85 : 120;
-          rightDrawerWidth = 0;
         }
       }
 
+      let destination: L.LatLngExpression = DEFAULT_CENTER;
       if (targetRegion) {
-        const mapSize = map.getSize();
-        const mapWidth = mapSize.x;
-        const mapHeight = mapSize.y;
-
-        // Target visual center point in pixels from top-left of container
+        const { x: mapWidth, y: mapHeight } = map.getSize();
         const visualCenterX = (mapWidth - rightDrawerWidth) / 2;
         const visualCenterY = navHeight + (mapHeight - navHeight - bottomDrawerHeight) / 2;
-
-        // Container geometric center
-        const geomCenterX = mapWidth / 2;
-        const geomCenterY = mapHeight / 2;
-
-        // Project target location at target zoom
         const containerPoint = map.project([targetRegion.lat, targetRegion.lng], targetZoom);
-
-        // Calculate shifted center point in pixel space
-        const shiftX = geomCenterX - visualCenterX;
-        const shiftY = geomCenterY - visualCenterY;
-
-        const newCenterPoint = L.point(containerPoint.x + shiftX, containerPoint.y + shiftY);
-        const newCenterLatLng = map.unproject(newCenterPoint, targetZoom);
-
-        // Fly smoothly to newCenterLatLng with natural cinematic easing
-        map.flyTo(newCenterLatLng, targetZoom, {
-          duration: 0.85,
-          easeLinearity: 0.25,
-          animate: true,
-        });
+        const newCenterPoint = L.point(
+          containerPoint.x + mapWidth / 2 - visualCenterX,
+          containerPoint.y + mapHeight / 2 - visualCenterY,
+        );
+        destination = map.unproject(newCenterPoint, targetZoom);
       } else {
-        map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, {
-          duration: 0.85,
-          easeLinearity: 0.25,
-          animate: true,
-        });
+        targetZoom = DEFAULT_ZOOM;
       }
+
+      map.flyTo(destination, targetZoom, {
+        duration: 0.85,
+        easeLinearity: 0.25,
+        animate: true,
+      });
     }, 40);
 
-    return () => clearTimeout(timer);
-  }, [pinnedRegionId, userRegionId, userCountryCode, resetTrigger, mapProjection, visibleRegions]);
+    return () => window.clearTimeout(timer);
+  }, [pinnedRegionId, userRegionId, userCountryCode, resetTrigger, mapProjection, navigationTargetKey]);
 
-  // Handle window resize to keep Leaflet map container bounds in sync
-  useEffect(() => {
-    const handleResize = () => {
-      if (mapInstanceRef.current && mapProjection === 'flat') {
-        mapInstanceRef.current.invalidateSize();
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [mapProjection]);
+  // The map container ResizeObserver below handles genuine layout size changes.
+  // Avoid invalidating Leaflet for mobile browser-chrome viewport changes mid-gesture.
 
   // Dynamically swap map tile layers when mapTheme changes
   useEffect(() => {
@@ -484,7 +484,7 @@ export const MapComponent: React.FC<MapProps> = ({
   useEffect(() => {
     if (mapProjection === 'flat' && mapInstanceRef.current) {
       const timer = setTimeout(() => {
-        mapInstanceRef.current?.invalidateSize({ animate: false });
+        mapInstanceRef.current?.invalidateSize({ animate: false, pan: false });
       }, 50);
       return () => clearTimeout(timer);
     }
@@ -493,17 +493,11 @@ export const MapComponent: React.FC<MapProps> = ({
   return (
     <div className="relative w-full h-full overflow-hidden bg-navy-950 select-none">
       {/* 2D Leaflet Flat Map Layer */}
-      <motion.div
-        className="absolute inset-0 w-full h-full z-0"
-        initial={false}
-        animate={{
+      <div
+        className="absolute inset-0 w-full h-full z-0 transition-opacity duration-[450ms]"
+        style={{
           opacity: mapProjection === 'flat' ? 1 : 0,
-          scale: mapProjection === 'flat' ? 1 : 1.04,
           pointerEvents: mapProjection === 'flat' ? 'auto' : 'none',
-        }}
-        transition={{
-          duration: 0.45,
-          ease: [0.16, 1, 0.3, 1],
         }}
       >
         <div ref={mapContainerRef} className="w-full h-full" />
@@ -549,7 +543,7 @@ export const MapComponent: React.FC<MapProps> = ({
             </div>
           </div>
         )}
-      </motion.div>
+      </div>
 
       {/* 3D WebGL Globe Layer */}
       <motion.div
