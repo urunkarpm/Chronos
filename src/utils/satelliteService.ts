@@ -3,10 +3,83 @@ import * as THREE from 'three';
 import { SatelliteDefinition, SatelliteLiveState, SatelliteOrbitalPath } from '../types/satellite';
 import { SATELLITE_CATALOG } from '../data/satellites';
 
-// Cache parsed satrec records to avoid re-parsing TLE strings
+// TLEs lose accuracy as they age. Never present an old element set as live telemetry.
+const MAX_TLE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const satrecCache = new Map<string, any>();
+let refreshPromise: Promise<boolean> | null = null;
+
+function parseTleEpoch(line1: string): Date | null {
+  const raw = line1.slice(18, 32).trim();
+  if (!/^\d{5}\.\d+$/.test(raw)) return null;
+  const yearPart = Number(raw.slice(0, 2));
+  const year = yearPart >= 57 ? 1900 + yearPart : 2000 + yearPart;
+  const dayOfYear = Number(raw.slice(2));
+  if (!Number.isFinite(dayOfYear) || dayOfYear < 1 || dayOfYear >= 367) return null;
+  return new Date(Date.UTC(year, 0, 1) + (dayOfYear - 1) * 86400000);
+}
+
+export function getTleEpoch(sat: SatelliteDefinition): Date | null {
+  return sat.tleEpoch ? new Date(sat.tleEpoch) : parseTleEpoch(sat.line1);
+}
+
+function isTleUsable(sat: SatelliteDefinition, now = Date.now()): boolean {
+  const epoch = getTleEpoch(sat);
+  return !!epoch && Number.isFinite(epoch.getTime()) &&
+    now - epoch.getTime() <= MAX_TLE_AGE_MS && epoch.getTime() <= now + 86400000;
+}
+
+/** Refresh the catalog from CelesTrak's public GP data before calculating positions. */
+export function refreshSatelliteCatalogTles(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const results = await Promise.all(SATELLITE_CATALOG.map(async (sat) => {
+        try {
+          const url = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${sat.noradId}&FORMAT=json`;
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error(`CelesTrak returned HTTP ${response.status} for ${sat.noradId}`);
+          const payload = await response.json();
+          const item = Array.isArray(payload) ? payload[0] : payload;
+          if (!item?.TLE_LINE1 || !item?.TLE_LINE2) throw new Error(`No TLE data returned for ${sat.noradId}`);
+          const line1 = String(item.TLE_LINE1);
+          const line2 = String(item.TLE_LINE2);
+          if (Number(line1.slice(2, 7)) !== sat.noradId || Number(line2.slice(2, 7)) !== sat.noradId) {
+            throw new Error(`NORAD ID mismatch for ${sat.noradId}`);
+          }
+          const epoch = parseTleEpoch(line1);
+          if (!epoch || Date.now() - epoch.getTime() > MAX_TLE_AGE_MS || epoch.getTime() > Date.now() + 86400000) {
+            throw new Error(`CelesTrak returned stale or invalid TLE data for ${sat.noradId}`);
+          }
+          return { sat, line1, line2, epoch };
+        } catch (error) {
+          console.warn(`Skipping unavailable TLE for ${sat.name}:`, error);
+          return null;
+        }
+      }));
+      const updates = results.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+      updates.forEach(({ sat, line1, line2, epoch }) => {
+        sat.line1 = line1;
+        sat.line2 = line2;
+        sat.tleEpoch = epoch.toISOString();
+      });
+      if (updates.length === 0) return false;
+      satrecCache.clear();
+      return true;
+    } catch (error) {
+      console.error('Unable to refresh satellite orbital elements; stale TLEs will not be propagated:', error);
+      return false;
+    } finally {
+      window.clearTimeout(timeout);
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
+}
 
 function getSatrec(sat: SatelliteDefinition) {
+  if (!isTleUsable(sat)) return null;
   if (!satrecCache.has(sat.id)) {
     try {
       const rec = satellite.twoline2satrec(sat.line1, sat.line2);
@@ -35,7 +108,7 @@ export function scaleAltitude(altKm: number): number {
 }
 
 /**
- * Lightweight position-only SGP4 propagation for 60/120fps WebGL animation loops.
+ * Lightweight position-only SGP4 propagation for the throttled globe update loop.
  * Skips velocity, orbital period, inclination, and solar shadow calculations.
  */
 export function getSatellitePosition(

@@ -1,6 +1,18 @@
 import tzlookup from 'tz-lookup';
 import { TimeRegion, Continent, TemperatureUnit } from '../types';
 import { getCurrencyForCountry } from './currencyService';
+const LOCATION_REQUEST_TIMEOUT_MS = 8000;
+
+async function fetchWithTimeout(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), LOCATION_REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 
 
 function getFlagEmoji(countryCode: string): string {
@@ -130,7 +142,7 @@ export async function searchGlobalLocations(
 
   // 1. Primary: Search OpenStreetMap Photon API (accurate for states, territories, cities & regions worldwide)
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=15`
     );
     if (res.ok) {
@@ -175,11 +187,12 @@ export async function searchGlobalLocations(
           seenKeys.add(dedupKeyName);
           seenKeys.add(dedupKeyCoord);
 
-          let tz = 'UTC';
+          let tz: string;
           try {
             tz = tzlookup(lat, lng);
           } catch {
-            tz = 'UTC';
+            // Do not silently label an unknown location as UTC.
+            continue;
           }
           if (countryCode === 'AQ' && tz === 'UTC') tz = 'Antarctica/McMurdo';
 
@@ -239,12 +252,12 @@ export async function searchGlobalLocations(
           seenKeys.add(dedupKeyName);
           seenKeys.add(dedupKeyCoord);
 
-          let tz = item.timezone;
+          let tz: string | undefined = item.timezone;
           if (!tz) {
             try {
               tz = tzlookup(lat, lng);
             } catch {
-              tz = 'UTC';
+              continue;
             }
           }
 

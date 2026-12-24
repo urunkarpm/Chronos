@@ -1,89 +1,86 @@
 import { Holiday } from '../types';
 
 const API_BASE_URL = 'https://holiday2api.vercel.app';
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 8000;
 
-export interface StateMeta {
-  code: string;
-  name: string;
-  type: string;
+export interface StateMeta { code: string; name: string; type: string; }
+type CacheEntry<T> = { data: T; timestamp: number };
+const holidayCache = new Map<string, CacheEntry<Holiday[]>>();
+let statesCache: CacheEntry<StateMeta[]> | null = null;
+
+async function fetchJson(url: string): Promise<any> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Holiday service returned HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
-let cachedHolidays: { [key: string]: Holiday[] } = {};
-let cachedStates: StateMeta[] | null = null;
+function parseDateOnly(value: unknown): Date | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+}
 
 export async function fetchHolidayStates(): Promise<StateMeta[]> {
-  if (cachedStates) return cachedStates;
-
+  if (statesCache && Date.now() - statesCache.timestamp < CACHE_TTL_MS) return statesCache.data;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/meta/states`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && Array.isArray(data.states)) {
-        cachedStates = data.states;
-        return data.states;
-      }
-    }
+    const data = await fetchJson(`${API_BASE_URL}/api/meta/states`);
+    if (!Array.isArray(data?.states)) throw new Error('Holiday service returned an invalid states payload');
+    statesCache = { data: data.states, timestamp: Date.now() };
+    return data.states;
   } catch (error) {
     console.error('Failed to fetch holiday states:', error);
+    return statesCache?.data ?? [];
   }
-  return [];
 }
 
 export async function fetchUpcomingHolidays(stateCode?: string): Promise<Holiday[]> {
-  const cacheKey = stateCode ? stateCode.toUpperCase() : 'ALL';
-  if (cachedHolidays[cacheKey]) {
-    return cachedHolidays[cacheKey];
-  }
+  const normalizedState = stateCode?.trim().toUpperCase() || 'IN';
+  const cacheKey = `${normalizedState}:${new Date().getUTCFullYear()}`;
+  const cached = holidayCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
 
   try {
-    let url = `${API_BASE_URL}/api/holidays/upcoming?limit=25`;
-    if (stateCode && stateCode !== 'IN') {
-      url += `&state=${encodeURIComponent(stateCode)}`;
+    const params = new URLSearchParams({ limit: '25' });
+    if (normalizedState !== 'IN') params.set('state', normalizedState);
+    const data = await fetchJson(`${API_BASE_URL}/api/holidays/upcoming?${params.toString()}`);
+    if (!Array.isArray(data)) throw new Error('Holiday service returned an invalid holidays payload');
+
+    const today = new Date();
+    const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const seen = new Set<string>();
+    const holidays: Holiday[] = [];
+
+    for (const item of data) {
+      if (!item || typeof item.name !== 'string' || !item.name.trim()) continue;
+      const itemDate = parseDateOnly(item.date);
+      if (!itemDate) continue;
+      const date = String(item.date).slice(0, 10);
+      const calculatedDays = Math.round((itemDate.getTime() - todayUtc) / 86400000);
+      const holiday: Holiday = {
+        date, name: item.name.trim(),
+        type: typeof item.type === 'string' ? item.type : 'public',
+        state_code: typeof item.state_code === 'string' ? item.state_code : undefined,
+        description: typeof item.description === 'string' ? item.description : undefined,
+        day_of_week: typeof item.day_of_week === 'string' ? item.day_of_week : itemDate.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }),
+        days_until: Number.isFinite(Number(item.days_until)) ? Number(item.days_until) : Math.max(0, calculatedDays),
+      };
+      const key = `${date}-${holiday.name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      if (!seen.has(key)) { seen.add(key); holidays.push(holiday); }
     }
-
-    const res = await fetch(url);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const holidays: Holiday[] = data.map((item: any) => {
-          const itemDate = new Date(item.date);
-          itemDate.setHours(0, 0, 0, 0);
-          
-          const diffTime = itemDate.getTime() - today.getTime();
-          const calculatedDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-          return {
-            date: item.date,
-            name: item.name,
-            type: item.type || 'public',
-            state_code: item.state_code,
-            description: item.description,
-            day_of_week: item.day_of_week || itemDate.toLocaleDateString('en-US', { weekday: 'long' }),
-            days_until: item.days_until !== undefined ? item.days_until : Math.max(0, calculatedDays),
-          };
-        });
-
-        // Strict Deduplication by normalized date and name
-        const seen = new Set<string>();
-        const uniqueHolidays: Holiday[] = [];
-        for (const h of holidays) {
-          const normKey = `${h.date}-${h.name.toLowerCase().trim().replace(/[^a-z0-9]/g, '')}`;
-          if (!seen.has(normKey)) {
-            seen.add(normKey);
-            uniqueHolidays.push(h);
-          }
-        }
-
-        cachedHolidays[cacheKey] = uniqueHolidays;
-        return uniqueHolidays;
-      }
-    }
+    holidayCache.set(cacheKey, { data: holidays, timestamp: Date.now() });
+    return holidays;
   } catch (error) {
     console.error('Failed to fetch upcoming holidays:', error);
+    return cached?.data ?? [];
   }
-
-  return [];
 }
