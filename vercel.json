@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/satellites.ts": {
+      "maxDuration": 20
+    }
+  }
+}
