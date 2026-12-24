@@ -533,16 +533,24 @@ export const Globe: React.FC<GlobeProps> = ({
               const aheadCoords = globe.getCoords ? globe.getCoords(aheadPos.lat, aheadPos.lng, aheadPos.globeAltitude) : null;
               if (aheadCoords) mesh.lookAt(aheadCoords.x, aheadCoords.y, aheadCoords.z);
             }
-            const isSelected = sat.id === selectedSatelliteIdRef.current;
-            const isHovered = hoveredSatelliteRef.current?.id === sat.id;
-            mesh.traverse((child: any) => {
-              if (child.geometry instanceof THREE.RingGeometry) {
-                const pulse = (isSelected || isHovered ? 1.35 : 1) * (1 + 0.12 * Math.sin(nowMs * 0.004 + sat.noradId));
-                child.scale.setScalar(pulse);
-                if (child.material) child.material.opacity = isSelected || isHovered ? 0.95 : 0.45;
-              }
-            });
           }
+        }
+      }
+
+      // Keep the visual beacon pulse smooth without running SGP4 every frame.
+      if (showSatellitesRef.current) {
+        const pulseTime = performance.now();
+        for (const sat of SATELLITE_CATALOG) {
+          const mesh = satelliteMeshesRef.current.get(sat.id);
+          if (!mesh?.visible) continue;
+          const emphasized = sat.id === selectedSatelliteIdRef.current || hoveredSatelliteRef.current?.id === sat.id;
+          const pulse = (emphasized ? 1.35 : 1) * (1 + 0.12 * Math.sin(pulseTime * 0.004 + sat.noradId));
+          mesh.traverse((child: any) => {
+            if (child.geometry instanceof THREE.RingGeometry) {
+              child.scale.setScalar(pulse);
+              if (child.material) child.material.opacity = emphasized ? 0.95 : 0.45;
+            }
+          });
         }
       }
 
