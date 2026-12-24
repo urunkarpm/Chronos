@@ -223,11 +223,44 @@ export const Globe: React.FC<GlobeProps> = ({
 
       // Configure Earth surface, ocean response, and a shader-driven day/night terminator.
       const textureLoader = new THREE.TextureLoader();
+      textureLoader.setCrossOrigin('anonymous');
+
+      // Keep the existing night texture as an immediate fallback while NASA GIBS loads.
       const nightTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg');
+      nightTexture.colorSpace = THREE.SRGBColorSpace;
+
+      // NASA GIBS: VIIRS Black Marble — anthropogenic nighttime lights only.
+      // This is the 2016 Black Marble composite, served as a transparent global equirectangular image.
+      // It is intentionally loaded as an independent overlay so the daytime Earth and satellite layers stay untouched.
+      const nasaNightLightsUrl =
+        'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi' +
+        '?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1' +
+        '&LAYERS=VIIRS_Night_Lights&STYLES=&SRS=EPSG%3A4326' +
+        '&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024' +
+        '&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TIME=2016-01-01';
+
+      textureLoader.load(
+        nasaNightLightsUrl,
+        (nasaTexture) => {
+          // Ignore late responses after this globe instance has been torn down.
+          if (globeInstanceRef.current && globeInstanceRef.current !== globe) {
+            nasaTexture.dispose();
+            return;
+          }
+          nightTexture.image = nasaTexture.image;
+          nightTexture.colorSpace = THREE.SRGBColorSpace;
+          nightTexture.needsUpdate = true;
+          nasaTexture.dispose();
+        },
+        undefined,
+        (error) => {
+          console.warn('NASA Black Marble could not be loaded; keeping the built-in night texture.', error);
+        }
+      );
+
       const waterTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-water.png');
       const cloudsTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-clouds.png');
-      // Night lights are photographic colour data; cloud and water masks remain linear data.
-      nightTexture.colorSpace = THREE.SRGBColorSpace;
+      // NASA night-light colour data is sRGB; cloud and water masks remain linear data.
       texturesRef.current = [nightTexture, waterTexture, cloudsTexture];
 
       const maxAnisotropy = globe.renderer().capabilities.getMaxAnisotropy();
@@ -246,8 +279,8 @@ export const Globe: React.FC<GlobeProps> = ({
         mat.emissive.set(0x000000);
         mat.emissiveIntensity = 0;
 
-        // Blend city lights into the unlit hemisphere with a soft twilight band.
-        // The sun direction is updated from the same astronomical subsolar point as the light.
+        // Keep the existing day/night terminator, but render NASA's city-light overlay as
+        // true emission so lights remain visible without being illuminated by the Sun.
         mat.onBeforeCompile = (shader) => {
           shader.uniforms.uChronosNightMap = { value: nightTexture };
           shader.uniforms.uChronosSunDirection = { value: sunDirectionUniformRef.current };
@@ -271,12 +304,20 @@ export const Globe: React.FC<GlobeProps> = ({
               '#include <map_fragment>',
               `#include <map_fragment>
               float chronosSunDot = dot(normalize(vChronosWorldPosition), normalize(uChronosSunDirection));
-              float chronosDaylight = smoothstep(-0.10, 0.14, chronosSunDot);
-              vec3 chronosNightColor = texture2D(uChronosNightMap, vMapUv).rgb;
-              diffuseColor.rgb = mix(diffuseColor.rgb * 0.16 + chronosNightColor * 0.92, diffuseColor.rgb, chronosDaylight);`
+              float chronosDaylight = smoothstep(-0.12, 0.12, chronosSunDot);
+              diffuseColor.rgb *= mix(0.16, 1.0, chronosDaylight);`
+            )
+            .replace(
+              '#include <emissivemap_fragment>',
+              `#include <emissivemap_fragment>
+              vec4 chronosNightSample = texture2D(uChronosNightMap, vMapUv);
+              float chronosNightFactor = 1.0 - smoothstep(-0.12, 0.12, chronosSunDot);
+              float chronosLightStrength = dot(chronosNightSample.rgb, vec3(0.2126, 0.7152, 0.0722));
+              float chronosLightMask = chronosLightStrength * chronosNightSample.a;
+              totalEmissiveRadiance += chronosNightSample.rgb * chronosLightMask * chronosNightFactor * 2.4;`
             );
         };
-        mat.customProgramCacheKey = () => 'chronos-earth-day-night-v1';
+        mat.customProgramCacheKey = () => 'chronos-earth-nasa-black-marble-v1';
         mat.needsUpdate = true;
       }
 
@@ -742,6 +783,9 @@ export const Globe: React.FC<GlobeProps> = ({
 
       {/* Subtle edge falloff keeps the space framing without tinting the Earth's surface. */}
       <div className="absolute inset-0 pointer-events-none bg-radial-gradient from-transparent via-transparent to-navy-950/35" />
+      <div className="absolute bottom-3 left-3 z-10 pointer-events-none text-[9px] font-mono tracking-[0.12em] text-slate-400/55">
+        NASA GIBS · VIIRS BLACK MARBLE
+      </div>
 
       {/* Sleek Floating Hover Tag for Satellites */}
       {showSatellites && hoveredSatellite && !selectedSatelliteState && (
