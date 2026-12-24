@@ -307,24 +307,24 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
             <div className="p-2.5 rounded-xl bg-navy-900/70 border border-slate-800/90 backdrop-blur-md flex flex-col justify-between">
               <div className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5 flex items-center justify-center gap-1.5 font-sans font-bold">
                 {disasterAlerts.length > 0 ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                 ) : (
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 )}
-                Govt Alarm
+                Weather Signal
               </div>
               <div className="font-sans font-bold text-slate-100 truncate text-[11px] text-center flex items-center justify-center">
                 {isLoadingAlerts ? (
                   <span className="text-slate-400 animate-pulse text-[10px] font-bold">Checking alerts...</span>
                 ) : disasterAlerts.length > 0 ? (
-                  <span className="text-rose-400 font-bold truncate flex items-center justify-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping inline-block shrink-0" />
+                  <span className="text-amber-300 font-bold truncate flex items-center justify-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block shrink-0" />
                     {disasterAlerts[0].event}
                   </span>
                 ) : (
-                  <span className="text-emerald-400 font-bold text-[10px] flex items-center justify-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-                    All Clear (No Warning)
+                  <span className="text-slate-300 font-bold text-[10px] flex items-center justify-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-slate-400 shrink-0" />
+                    No condition flagged by this feed
                   </span>
                 )}
               </div>
