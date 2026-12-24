@@ -35,29 +35,36 @@ export function refreshSatelliteCatalogTles(): Promise<boolean> {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 10000);
     try {
-      const updates = await Promise.all(SATELLITE_CATALOG.map(async (sat) => {
-        const url = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${sat.noradId}&FORMAT=json`;
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) throw new Error(`CelesTrak returned HTTP ${response.status} for ${sat.noradId}`);
-        const payload = await response.json();
-        const item = Array.isArray(payload) ? payload[0] : payload;
-        if (!item?.TLE_LINE1 || !item?.TLE_LINE2) throw new Error(`No TLE data returned for ${sat.noradId}`);
-        const line1 = String(item.TLE_LINE1);
-        const line2 = String(item.TLE_LINE2);
-        if (Number(line1.slice(2, 7)) !== sat.noradId || Number(line2.slice(2, 7)) !== sat.noradId) {
-          throw new Error(`NORAD ID mismatch for ${sat.noradId}`);
+      const results = await Promise.all(SATELLITE_CATALOG.map(async (sat) => {
+        try {
+          const url = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${sat.noradId}&FORMAT=json`;
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error(`CelesTrak returned HTTP ${response.status} for ${sat.noradId}`);
+          const payload = await response.json();
+          const item = Array.isArray(payload) ? payload[0] : payload;
+          if (!item?.TLE_LINE1 || !item?.TLE_LINE2) throw new Error(`No TLE data returned for ${sat.noradId}`);
+          const line1 = String(item.TLE_LINE1);
+          const line2 = String(item.TLE_LINE2);
+          if (Number(line1.slice(2, 7)) !== sat.noradId || Number(line2.slice(2, 7)) !== sat.noradId) {
+            throw new Error(`NORAD ID mismatch for ${sat.noradId}`);
+          }
+          const epoch = parseTleEpoch(line1);
+          if (!epoch || Date.now() - epoch.getTime() > MAX_TLE_AGE_MS || epoch.getTime() > Date.now() + 86400000) {
+            throw new Error(`CelesTrak returned stale or invalid TLE data for ${sat.noradId}`);
+          }
+          return { sat, line1, line2, epoch };
+        } catch (error) {
+          console.warn(`Skipping unavailable TLE for ${sat.name}:`, error);
+          return null;
         }
-        const epoch = parseTleEpoch(line1);
-        if (!epoch || Date.now() - epoch.getTime() > MAX_TLE_AGE_MS || epoch.getTime() > Date.now() + 86400000) {
-          throw new Error(`CelesTrak returned stale or invalid TLE data for ${sat.noradId}`);
-        }
-        return { sat, line1, line2, epoch };
       }));
+      const updates = results.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
       updates.forEach(({ sat, line1, line2, epoch }) => {
         sat.line1 = line1;
         sat.line2 = line2;
         sat.tleEpoch = epoch.toISOString();
       });
+      if (updates.length === 0) return false;
       satrecCache.clear();
       return true;
     } catch (error) {
@@ -101,7 +108,7 @@ export function scaleAltitude(altKm: number): number {
 }
 
 /**
- * Lightweight position-only SGP4 propagation for 60/120fps WebGL animation loops.
+ * Lightweight position-only SGP4 propagation for the throttled globe update loop.
  * Skips velocity, orbital period, inclination, and solar shadow calculations.
  */
 export function getSatellitePosition(
