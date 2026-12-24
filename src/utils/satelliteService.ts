@@ -313,99 +313,125 @@ export function createSatellite3DModel(sat: SatelliteDefinition): THREE.Group {
   const group = new THREE.Group();
   group.name = `sat_${sat.id}`;
 
-  const isSpaceStation = sat.type === 'space-station';
-  const isGEO = sat.orbitType === 'GEO';
+  const isStation = sat.type === 'space-station';
+  const isTelescope = sat.type === 'telescope';
+  const s = isStation ? 0.48 : 0.34;
 
-  // Base scale adjustment: Space stations are visibly larger
-  const scale = isSpaceStation ? 1.6 : isGEO ? 1.4 : 1.1;
-
-  // 1. Central Bus / Chassis (Gold metallic multi-layer insulation)
-  const chassisGeom = isSpaceStation
-    ? new THREE.CylinderGeometry(0.7 * scale, 0.7 * scale, 2.8 * scale, 12)
-    : new THREE.BoxGeometry(1.0 * scale, 1.0 * scale, 1.4 * scale);
-
-  const goldMliMaterial = new THREE.MeshStandardMaterial({
-    color: 0xf59e0b, // Warm gold
-    metalness: 0.88,
-    roughness: 0.22,
+  const gold = new THREE.MeshPhysicalMaterial({
+    color: 0xb8a27b, metalness: 0.72, roughness: 0.48,
+    clearcoat: 0.12, clearcoatRoughness: 0.7,
   });
-
-  const chassis = new THREE.Mesh(chassisGeom, goldMliMaterial);
-  if (isSpaceStation) {
-    chassis.rotation.z = Math.PI / 2;
-  }
-  group.add(chassis);
-
-  // 2. Photovoltaic Solar Arrays (Deep cobalt blue with solar reflection)
-  const solarMaterial = new THREE.MeshStandardMaterial({
-    color: 0x1d4ed8, // Solar cell blue
-    emissive: 0x0f172a,
-    metalness: 0.65,
-    roughness: 0.35,
+  const white = new THREE.MeshStandardMaterial({
+    color: 0xc8cdd2, metalness: 0.42, roughness: 0.58,
   });
+  const dark = new THREE.MeshStandardMaterial({
+    color: 0x303a46, metalness: 0.62, roughness: 0.52,
+  });
+  const solarCell = new THREE.MeshStandardMaterial({
+    color: 0x142d55, metalness: 0.38, roughness: 0.42,
+    emissive: 0x07162c, emissiveIntensity: 0.12,
+  });
+  const solarGrid = new THREE.MeshBasicMaterial({ color: 0x7293b7 });
 
-  const panelWidth = isSpaceStation ? 3.4 * scale : 2.2 * scale;
-  const panelHeight = isSpaceStation ? 1.4 * scale : 0.8 * scale;
-  const panelGeom = new THREE.BoxGeometry(panelWidth, 0.06 * scale, panelHeight);
+  const addBox = (name: string, size: [number, number, number], position: [number, number, number], material: THREE.Material) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    mesh.name = name;
+    mesh.position.set(...position);
+    group.add(mesh);
+    return mesh;
+  };
 
-  // Left solar wing
-  const leftPanel = new THREE.Mesh(panelGeom, solarMaterial);
-  leftPanel.position.set(-((panelWidth / 2) + 0.9 * scale), 0, 0);
-  group.add(leftPanel);
+  const addCylinder = (name: string, radius: number, length: number, position: [number, number, number], material: THREE.Material, radial = 12) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, radial), material);
+    mesh.name = name;
+    mesh.rotation.z = Math.PI / 2;
+    mesh.position.set(...position);
+    group.add(mesh);
+    return mesh;
+  };
 
-  // Right solar wing
-  const rightPanel = new THREE.Mesh(panelGeom, solarMaterial);
-  rightPanel.position.set((panelWidth / 2) + 0.9 * scale, 0, 0);
-  group.add(rightPanel);
+  const addSolarWing = (side: -1 | 1, width: number, height: number, offset: number) => {
+    const x = side * offset;
+    addBox('solar-array-backing', [width, 0.035 * s, height], [x, 0, 0], dark);
 
-  // 3. High-gain Communications Dish or Optical Tube
-  if (sat.type === 'telescope') {
-    // Optical barrel for Hubble
-    const barrelGeom = new THREE.CylinderGeometry(0.6 * scale, 0.6 * scale, 2.2 * scale, 16);
-    const barrelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
-    const barrel = new THREE.Mesh(barrelGeom, barrelMat);
-    barrel.position.set(0, 0, 1.2 * scale);
-    barrel.rotation.x = Math.PI / 2;
-    group.add(barrel);
+    // Individual photovoltaic cells and fine bus bars give the arrays a technical, non-cartoon finish.
+    const cols = isStation ? 8 : 6;
+    const rows = isStation ? 5 : 4;
+    const cellW = (width * 0.94) / cols;
+    const cellH = (height * 0.90) / rows;
+    for (let col = 0; col < cols; col++) {
+      for (let row = 0; row < rows; row++) {
+        const cx = x - width / 2 + width * 0.03 + cellW * (col + 0.5);
+        const cy = -height / 2 + height * 0.05 + cellH * (row + 0.5);
+        const cell = new THREE.Mesh(new THREE.BoxGeometry(cellW * 0.92, 0.012 * s, cellH * 0.9), solarCell);
+        cell.position.set(cx, 0.022 * s, cy);
+        group.add(cell);
+      }
+    }
+    // Array support boom and end frame.
+    addBox('solar-array-boom', [offset - width / 2, 0.025 * s, 0.035 * s], [side * (offset - width / 2) / 2, 0, 0], white);
+    addBox('solar-array-end-frame', [0.025 * s, 0.025 * s, height], [x + side * width / 2, 0, 0], white);
+  };
+
+  if (isStation) {
+    // ISS-inspired modular truss and pressurised modules.
+    addBox('integrated-truss', [2.0 * s, 0.10 * s, 0.10 * s], [0, 0, 0], dark);
+    addCylinder('destiny-lab', 0.23 * s, 0.78 * s, [0, 0, 0], white, 16);
+    addCylinder('zvezda-module', 0.21 * s, 0.56 * s, [-0.58 * s, 0, 0], gold, 16);
+    addCylinder('unity-node', 0.20 * s, 0.30 * s, [0.55 * s, 0, 0], white, 12);
+    addCylinder('science-module', 0.17 * s, 0.42 * s, [0.92 * s, 0, 0], gold, 12);
+    addBox('radiator-panel', [0.42 * s, 0.025 * s, 0.58 * s], [-0.10 * s, 0.23 * s, 0], white);
+    addBox('radiator-panel', [0.42 * s, 0.025 * s, 0.58 * s], [-0.10 * s, -0.23 * s, 0], white);
+    addSolarWing(-1, 1.18 * s, 0.64 * s, 1.62 * s);
+    addSolarWing(1, 1.18 * s, 0.64 * s, 1.62 * s);
+    // Small communications and docking hardware.
+    addCylinder('docking-port', 0.12 * s, 0.16 * s, [1.18 * s, 0, 0], white, 12);
+    addBox('antenna-boom', [0.025 * s, 0.68 * s, 0.025 * s], [-0.8 * s, 0.38 * s, 0], white);
   } else {
-    // Parabolic dish antenna
-    const dishGeom = new THREE.ConeGeometry(0.65 * scale, 0.25 * scale, 16, 1, true);
-    const dishMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.8,
-      roughness: 0.3,
-      side: THREE.DoubleSide,
-    });
-    const dish = new THREE.Mesh(dishGeom, dishMat);
-    dish.position.set(0, 0.9 * scale, 0);
-    dish.rotation.x = Math.PI;
-    group.add(dish);
+    // Compact bus, realistic deployable solar wings and instrument hardware.
+    addBox('spacecraft-bus', [0.62 * s, 0.68 * s, 0.72 * s], [0, 0, 0], gold);
+    addBox('bus-radiator', [0.68 * s, 0.045 * s, 0.58 * s], [0, -0.36 * s, 0], white);
+    addSolarWing(-1, 1.05 * s, 0.62 * s, 1.02 * s);
+    addSolarWing(1, 1.05 * s, 0.62 * s, 1.02 * s);
+
+    if (isTelescope) {
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.20 * s, 0.24 * s, 1.05 * s, 20),
+        new THREE.MeshPhysicalMaterial({ color: 0x9ba8b4, metalness: 0.82, roughness: 0.24 })
+      );
+      tube.rotation.x = Math.PI / 2;
+      tube.position.set(0, 0, 0.58 * s);
+      group.add(tube);
+      addCylinder('aperture-ring', 0.23 * s, 0.07 * s, [0, 0, 1.10 * s], dark, 20);
+    } else {
+      const dish = new THREE.Mesh(
+        new THREE.SphereGeometry(0.30 * s, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xd9dde0, metalness: 0.86, roughness: 0.28, side: THREE.DoubleSide })
+      );
+      dish.position.set(0, 0.48 * s, 0);
+      dish.rotation.x = Math.PI;
+      group.add(dish);
+      addBox('antenna-feed-arm', [0.025 * s, 0.36 * s, 0.025 * s], [0, 0.64 * s, 0], white);
+    }
   }
 
-  // 4. Glowing Aerospace Beacon Indicator
-  const beaconGeom = new THREE.SphereGeometry(0.55 * scale, 12, 12);
-  const beaconMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(sat.color),
-    transparent: true,
-    opacity: 0.95,
-  });
-  const beacon = new THREE.Mesh(beaconGeom, beaconMat);
+  // Small identification beacon; avoid the oversized glowing ball and thick halo from the old model.
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075 * s, 10, 8),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(sat.color) })
+  );
+  beacon.position.set(0, 0.10 * s, 0);
+  beacon.name = 'tracking-beacon';
   group.add(beacon);
 
-  // 5. Pulsing Halo Aura ring around craft
-  const ringGeom = new THREE.RingGeometry(0.85 * scale, 1.35 * scale, 24);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(sat.color),
-    transparent: true,
-    opacity: 0.5,
-    side: THREE.DoubleSide,
-  });
-  const ring = new THREE.Mesh(ringGeom, ringMat);
-  ring.rotation.x = Math.PI / 2;
-  group.add(ring);
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.28 * s, 0.34 * s, 40),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(sat.color), transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false })
+  );
+  halo.rotation.x = Math.PI / 2;
+  halo.name = 'tracking-halo';
+  group.add(halo);
 
-  // Attach reference data for raycasting / click inspection
   (group as any).__satelliteData = sat;
-
   return group;
 }
