@@ -118,7 +118,15 @@ export function getCurrencyByCode(code: string): CurrencyOption {
 
 // In-memory cache for exchange rates
 const ratesCache: Record<string, { timestamp: number; rates: ExchangeRatesMap }> = {};
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const CACHE_TTL_MS = 60 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 8000;
+
+async function fetchWithTimeout(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try { return await fetch(url, { signal: controller.signal }); }
+  finally { window.clearTimeout(timeout); }
+}
 
 export async function fetchExchangeRates(baseCurrency: string): Promise<ExchangeRatesMap> {
   const base = (baseCurrency || 'USD').toUpperCase();
@@ -129,10 +137,10 @@ export async function fetchExchangeRates(baseCurrency: string): Promise<Exchange
   }
 
   try {
-    const res = await fetch(`https://open.er-api.com/v6/latest/${base}`);
+    const res = await fetchWithTimeout(`https://open.er-api.com/v6/latest/${base}`);
     if (res.ok) {
       const data = await res.json();
-      if (data && data.rates) {
+      if (data && data.rates && data.result !== 'error' && Object.values(data.rates).some((rate) => Number.isFinite(Number(rate)) && Number(rate) > 0)) {
         ratesCache[base] = { timestamp: now, rates: data.rates };
         return data.rates;
       }
@@ -143,10 +151,10 @@ export async function fetchExchangeRates(baseCurrency: string): Promise<Exchange
 
   // Fallback API
   try {
-    const fallbackRes = await fetch(`https://api.exchangerate-api.com/v4/latest/${base}`);
+    const fallbackRes = await fetchWithTimeout(`https://api.exchangerate-api.com/v4/latest/${base}`);
     if (fallbackRes.ok) {
       const fallbackData = await fallbackRes.json();
-      if (fallbackData && fallbackData.rates) {
+      if (fallbackData && fallbackData.rates && Object.values(fallbackData.rates).some((rate) => Number.isFinite(Number(rate)) && Number(rate) > 0)) {
         ratesCache[base] = { timestamp: now, rates: fallbackData.rates };
         return fallbackData.rates;
       }
