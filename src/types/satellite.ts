@@ -11,6 +11,7 @@ export interface SatelliteDefinition {
   color: string;
   line1: string;
   line2: string;
+  tleEpoch?: string;
   launchYear: number;
   country: string;
   description: string;
