@@ -58,15 +58,16 @@ export const SatelliteTelemetryHUD: React.FC<SatelliteTelemetryHUDProps> = ({
                 {sat.orbitType} ORBIT
               </span>
               <span className="text-2xs text-slate-400 font-mono">NORAD #{sat.noradId}</span>
-              <span className="flex items-center gap-1 text-[11px] font-mono text-emerald-400 font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                LIVE
+              <span className="flex items-center gap-1 text-[11px] font-mono text-sky-300 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                SGP4 MODEL
               </span>
             </div>
             <h3 className="text-lg font-bold text-slate-50 tracking-tight flex items-center gap-2">
               <span>{sat.name}</span>
             </h3>
             <p className="text-2xs text-slate-400 mt-0.5">{sat.country}</p>
+            <p className="text-[10px] text-slate-500 mt-1">Orbital elements: {sat.tleEpoch ? new Date(sat.tleEpoch).toLocaleDateString() : 'No current TLE available'}</p>
           </div>
 
           <button
