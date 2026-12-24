@@ -54,7 +54,7 @@ const themeStyle = (theme: MapTileTheme): maplibregl.StyleSpecification => {
   };
 };
 
-type MarkerEntry = { marker: Marker; element: HTMLDivElement };
+type MarkerEntry = { marker: Marker; element: HTMLDivElement; html: string };
 
 export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
   visibleRegions,
@@ -204,7 +204,7 @@ export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
       const city = escapeHtml(region.city);
       const country = escapeHtml(region.country);
       const html = `
-        <div class="chronos-city-marker flex flex-col items-center select-none cursor-pointer" data-region-id="${escapeHtml(region.id)}">
+        <div class="flex flex-col items-center select-none cursor-pointer" data-region-id="${escapeHtml(region.id)}">
           <div class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 shadow-lg whitespace-nowrap backdrop-blur-md ${pinned
             ? 'bg-navy-900/95 text-gold-400 border-gold-400 shadow-[0_0_18px_rgba(251,191,36,0.28)]'
             : 'bg-navy-950/90 text-slate-100 border-white/15'}">
@@ -219,13 +219,16 @@ export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
       const existing = markersRef.current.get(region.id);
       if (existing) {
         existing.marker.setLngLat([region.lng, region.lat]);
-        if (existing.element.innerHTML !== html) existing.element.innerHTML = html;
+        if (existing.html !== html) {
+          existing.element.innerHTML = html;
+          existing.html = html;
+        }
         return;
       }
 
-      const element = document.createElement('div');
-      element.innerHTML = html;
-      const markerElement = element.firstElementChild as HTMLDivElement;
+      const markerElement = document.createElement('div');
+      markerElement.className = 'chronos-city-marker';
+      markerElement.innerHTML = html;
       markerElement.addEventListener('click', (event) => {
         event.stopPropagation();
         const latest = regionsRef.current.find((candidate) => candidate.id === region.id);
@@ -234,7 +237,7 @@ export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
       const marker = new maplibregl.Marker({ element: markerElement, anchor: 'bottom' })
         .setLngLat([region.lng, region.lat])
         .addTo(map);
-      markersRef.current.set(region.id, { marker, element: markerElement });
+      markersRef.current.set(region.id, { marker, element: markerElement, html });
     });
   }, [visibleRegions, pinnedRegionId, currentTime, is24Hour]);
 
@@ -248,7 +251,11 @@ export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
       if (mapRef.current !== map || !map.isStyleLoaded()) return;
       const { line, nightPolygon } = calculateTerminatorLine(currentTime);
       const lineCoordinates = line.map(([lat, lng]) => [lng, lat]);
-      const polygonCoordinates = nightPolygon.map(([lat, lng]) => [lng, lat]);
+      const polarLat = nightPolygon[nightPolygon.length - 2][0];
+      const polygonCoordinates = line
+        .filter(([, lng]) => lng >= -180 && lng <= 180)
+        .map(([lat, lng]) => [lng, lat]);
+      polygonCoordinates.push([180, polarLat], [-180, polarLat]);
       const lineData: GeoJSON.Feature<GeoJSON.LineString> = {
         type: 'Feature',
         properties: {},
@@ -288,7 +295,7 @@ export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
     if (map.isStyleLoaded()) updateOverlay();
     else map.once('style.load', updateOverlay);
     return () => { map.off('style.load', updateOverlay); };
-  }, [terminatorStep, mapProjectionKey(mapTheme)]);
+  }, [terminatorStep, mapTheme]);
 
   return (
     <div
@@ -300,6 +307,3 @@ export const MapLibreFlatMap: React.FC<MapLibreFlatMapProps> = ({
   );
 };
 
-function mapProjectionKey(theme: MapTileTheme): string {
-  return theme;
-}
