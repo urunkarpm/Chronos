@@ -243,7 +243,7 @@ export const Globe: React.FC<GlobeProps> = ({
         nasaNightLightsUrl,
         (nasaTexture) => {
           // Ignore late responses after this globe instance has been torn down.
-          if (globeInstanceRef.current && globeInstanceRef.current !== globe) {
+          if (globeInstanceRef.current !== globe) {
             nasaTexture.dispose();
             return;
           }
@@ -313,7 +313,7 @@ export const Globe: React.FC<GlobeProps> = ({
               vec4 chronosNightSample = texture2D(uChronosNightMap, vMapUv);
               float chronosNightFactor = 1.0 - smoothstep(-0.12, 0.12, chronosSunDot);
               float chronosLightStrength = dot(chronosNightSample.rgb, vec3(0.2126, 0.7152, 0.0722));
-              float chronosLightMask = chronosLightStrength * chronosNightSample.a;
+              float chronosLightMask = smoothstep(0.015, 0.12, chronosLightStrength) * chronosNightSample.a;
               totalEmissiveRadiance += chronosNightSample.rgb * chronosLightMask * chronosNightFactor * 2.4;`
             );
         };
