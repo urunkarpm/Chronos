@@ -248,17 +248,17 @@ export const Globe: React.FC<GlobeProps> = ({
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
-              '#include <common>\\nvarying vec3 vChronosWorldPosition;'
+              '#include <common>\nvarying vec3 vChronosWorldPosition;'
             )
             .replace(
               '#include <begin_vertex>',
-              '#include <begin_vertex>\\nvec4 chronosWorldPosition = modelMatrix * vec4(transformed, 1.0);\\nvChronosWorldPosition = chronosWorldPosition.xyz;'
+              '#include <begin_vertex>\nvec4 chronosWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvChronosWorldPosition = chronosWorldPosition.xyz;'
             );
 
           shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <common>',
-              '#include <common>\\nuniform sampler2D uChronosNightMap;\\nuniform vec3 uChronosSunDirection;\\nvarying vec3 vChronosWorldPosition;'
+              '#include <common>\nuniform sampler2D uChronosNightMap;\nuniform vec3 uChronosSunDirection;\nvarying vec3 vChronosWorldPosition;'
             )
             .replace(
               '#include <map_fragment>',
