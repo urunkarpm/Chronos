@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, memo, lazy, Suspense } from 'react';
+import { motion } from 'framer-motion';
 import { Satellite, Layers } from 'lucide-react';
 import L from 'leaflet';
 import { TimeRegion, MapProjection, MapTileTheme, ThemeMode } from '../types';
@@ -472,7 +473,7 @@ export const MapComponent: React.FC<MapProps> = ({
   useEffect(() => {
     if (mapProjection === 'flat' && mapInstanceRef.current) {
       const timer = setTimeout(() => {
-        mapInstanceRef.current?.invalidateSize({ animate: false });
+        mapInstanceRef.current?.invalidateSize({ animate: false, pan: false });
       }, 50);
       return () => clearTimeout(timer);
     }
@@ -531,7 +532,7 @@ export const MapComponent: React.FC<MapProps> = ({
             </div>
           </div>
         )}
-      </motion.div>
+      </div>
 
       {/* 3D WebGL Globe Layer */}
       <motion.div
