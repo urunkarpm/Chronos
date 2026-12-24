@@ -48,6 +48,7 @@ export const Globe: React.FC<GlobeProps> = ({
   const cloudsMeshRef = useRef<THREE.Mesh | null>(null);
   const texturesRef = useRef<THREE.Texture[]>([]);
   const cloudsRafRef = useRef<number | null>(null);
+  const lastSatelliteUpdateRef = useRef(0);
 
   // Satellite visibility & tracking state (controlled from App/Navbar or persisted fallback)
   const [internalShowSatellites, setInternalShowSatellites] = useState<boolean>(() => {
@@ -247,14 +248,8 @@ export const Globe: React.FC<GlobeProps> = ({
       globe.scene().add(satelliteGroup);
       satelliteGroupRef.current = satelliteGroup;
 
-      // Instantiate authentic 3D models for all catalog satellites
+      // Satellite models are created lazily only after the user enables tracking.
       satelliteMeshesRef.current.clear();
-      for (const sat of SATELLITE_CATALOG) {
-        const mesh = createSatellite3DModel(sat);
-        mesh.visible = true;
-        satelliteMeshesRef.current.set(sat.id, mesh);
-        satelliteGroup.add(mesh);
-      }
 
       // Initial sun position calculation
       const initialSun = getSubsolarPoint(currentTime);
@@ -505,42 +500,35 @@ export const Globe: React.FC<GlobeProps> = ({
         cloudsMeshRef.current.rotation.y += 0.00035;
       }
 
-      // 2. Real-Time Satellite Orbital Glide (lightweight position-only SGP4 propagation)
+      // SGP4 is updated once per second; the render loop remains smooth for clouds.
       if (showSatellitesRef.current && satelliteGroupRef.current && globeInstanceRef.current) {
-        const now = new Date();
-        const nowMs = now.getTime();
-        const aheadDate = new Date(nowMs + 2000);
-        const globe = globeInstanceRef.current;
-
-        for (const sat of SATELLITE_CATALOG) {
-          const mesh = satelliteMeshesRef.current.get(sat.id);
-          if (!mesh) continue;
-
-          const pos = getSatellitePosition(sat, now);
-          if (!pos) continue;
-
-          const coords = globe.getCoords ? globe.getCoords(pos.lat, pos.lng, pos.globeAltitude) : null;
-          if (coords) {
+        const nowMs = performance.now();
+        if (nowMs - lastSatelliteUpdateRef.current >= 1000) {
+          lastSatelliteUpdateRef.current = nowMs;
+          const now = new Date();
+          const aheadDate = new Date(now.getTime() + 2000);
+          const globe = globeInstanceRef.current;
+          for (const sat of SATELLITE_CATALOG) {
+            const mesh = satelliteMeshesRef.current.get(sat.id);
+            if (!mesh) continue;
+            const pos = getSatellitePosition(sat, now);
+            if (!pos) { mesh.visible = false; continue; }
+            const coords = globe.getCoords ? globe.getCoords(pos.lat, pos.lng, pos.globeAltitude) : null;
+            if (!coords) { mesh.visible = false; continue; }
+            mesh.visible = true;
             mesh.position.set(coords.x, coords.y, coords.z);
-
             const aheadPos = getSatellitePosition(sat, aheadDate);
             if (aheadPos) {
               const aheadCoords = globe.getCoords ? globe.getCoords(aheadPos.lat, aheadPos.lng, aheadPos.globeAltitude) : null;
-              if (aheadCoords) {
-                mesh.lookAt(aheadCoords.x, aheadCoords.y, aheadCoords.z);
-              }
+              if (aheadCoords) mesh.lookAt(aheadCoords.x, aheadCoords.y, aheadCoords.z);
             }
-
             const isSelected = sat.id === selectedSatelliteIdRef.current;
             const isHovered = hoveredSatelliteRef.current?.id === sat.id;
-
             mesh.traverse((child: any) => {
               if (child.geometry instanceof THREE.RingGeometry) {
-                const pulse = (isSelected || isHovered ? 1.35 : 1.0) * (1 + 0.12 * Math.sin(nowMs * 0.004 + sat.noradId));
-                child.scale.set(pulse, pulse, pulse);
-                if (child.material) {
-                  child.material.opacity = isSelected || isHovered ? 0.95 : 0.45;
-                }
+                const pulse = (isSelected || isHovered ? 1.35 : 1) * (1 + 0.12 * Math.sin(nowMs * 0.004 + sat.noradId));
+                child.scale.setScalar(pulse);
+                if (child.material) child.material.opacity = isSelected || isHovered ? 0.95 : 0.45;
               }
             });
           }
@@ -605,6 +593,27 @@ export const Globe: React.FC<GlobeProps> = ({
       }
     }
   }, [ringsData, htmlData, pinnedRegionId, visibleRegions]);
+
+  // Build satellite meshes only after tracking is enabled, not during initial globe startup.
+  useEffect(() => {
+    const globe = globeInstanceRef.current;
+    const group = satelliteGroupRef.current;
+    if (!globe || !group || !globeReady) return;
+    if (!showSatellites) {
+      group.visible = false;
+      return;
+    }
+    if (satelliteMeshesRef.current.size === 0) {
+      for (const sat of SATELLITE_CATALOG) {
+        const mesh = createSatellite3DModel(sat);
+        mesh.visible = false;
+        satelliteMeshesRef.current.set(sat.id, mesh);
+        group.add(mesh);
+      }
+    }
+    group.visible = true;
+    lastSatelliteUpdateRef.current = 0;
+  }, [showSatellites, globeReady]);
 
   // 1. Calculate high-resolution 3D closed Keplerian orbital trajectory rings when satellites are enabled
   useEffect(() => {
