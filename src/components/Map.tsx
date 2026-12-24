@@ -95,6 +95,17 @@ export const MapComponent: React.FC<MapProps> = ({
   onResetMapRef.current = onResetMap;
   const visibleRegionsRef = useRef(visibleRegions);
   visibleRegionsRef.current = visibleRegions;
+  const navigationTarget = pinnedRegionId
+    ? visibleRegions.find((region) => region.id === pinnedRegionId)
+    : (userRegionId ? visibleRegions.find((region) => region.id === userRegionId) : null) ||
+      (userCountryCode
+        ? visibleRegions.find((region) => region.countryCode.toUpperCase() === userCountryCode.toUpperCase())
+        : null) ||
+      visibleRegions[0] ||
+      null;
+  const navigationTargetKey = navigationTarget
+    ? `${navigationTarget.id}:${navigationTarget.lat}:${navigationTarget.lng}`
+    : 'default';
 
   // Defer loading heavy Three.js / Globe.gl bundle until user switches to Globe projection
   const [hasLoadedGlobe, setHasLoadedGlobe] = useState(mapProjection === 'globe');
@@ -274,7 +285,7 @@ export const MapComponent: React.FC<MapProps> = ({
     }, 40);
 
     return () => window.clearTimeout(timer);
-  }, [pinnedRegionId, userRegionId, userCountryCode, resetTrigger, mapProjection]);
+  }, [pinnedRegionId, userRegionId, userCountryCode, resetTrigger, mapProjection, navigationTargetKey]);
 
   // The map container ResizeObserver below handles genuine layout size changes.
   // Avoid invalidating Leaflet for mobile browser-chrome viewport changes mid-gesture.
