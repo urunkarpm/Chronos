@@ -309,13 +309,13 @@ export const PinnedDrawer: React.FC<PinnedDrawerProps> = ({
                 {disasterAlerts.length > 0 ? (
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                 ) : (
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
                 )}
                 Weather Signal
               </div>
               <div className="font-sans font-bold text-slate-100 truncate text-[11px] text-center flex items-center justify-center">
                 {isLoadingAlerts ? (
-                  <span className="text-slate-400 animate-pulse text-[10px] font-bold">Checking alerts...</span>
+                  <span className="text-slate-400 animate-pulse text-[10px] font-bold">Checking weather...</span>
                 ) : disasterAlerts.length > 0 ? (
                   <span className="text-amber-300 font-bold truncate flex items-center justify-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block shrink-0" />
