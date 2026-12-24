@@ -17,38 +17,60 @@ const GROUPS: Record<string, number[]> = {
   galileo: [43875],
 };
 
-type CelestrakRecord = {
-  NORAD_CAT_ID?: number | string;
-  TLE_LINE1?: string;
-  TLE_LINE2?: string;
+type SatelliteTle = {
+  noradId: number;
+  line1: string;
+  line2: string;
 };
 
-function isValidRecord(record: CelestrakRecord, expectedId: number) {
-  const line1 = record.TLE_LINE1 ?? '';
-  const line2 = record.TLE_LINE2 ?? '';
-  return line1.length >= 69 &&
-    line2.length >= 69 &&
-    line1.startsWith('1 ') &&
-    line2.startsWith('2 ') &&
-    Number(line1.slice(2, 7)) === expectedId &&
-    Number(line2.slice(2, 7)) === expectedId;
+/**
+ * CelesTrak's JSON response now contains OMM fields, not TLE_LINE1/TLE_LINE2.
+ * Request the documented 3LE text format and parse its name/line1/line2
+ * records instead. Group requests are cached at the CDN for two hours.
+ */
+function parseTleRecords(text: string): SatelliteTle[] {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const satellites: SatelliteTle[] = [];
+
+  for (let index = 0; index < lines.length - 2; index += 1) {
+    const line1 = lines[index + 1];
+    const line2 = lines[index + 2];
+
+    if (!lines[index] || !line1?.startsWith('1 ') || !line2?.startsWith('2 ')) {
+      continue;
+    }
+
+    const line1Id = Number(line1.slice(2, 7));
+    const line2Id = Number(line2.slice(2, 7));
+    if (!Number.isInteger(line1Id) || line1Id !== line2Id) continue;
+    if (line1.length < 69 || line2.length < 69) continue;
+
+    satellites.push({ noradId: line1Id, line1, line2 });
+    index += 2;
+  }
+
+  return satellites;
 }
 
-async function fetchGroup(group: string): Promise<CelestrakRecord[]> {
+async function fetchGroup(group: string): Promise<SatelliteTle[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
+
   try {
-    const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`;
+    const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=TLE`;
     const response = await fetch(url, {
       signal: controller.signal,
       headers: {
-        Accept: 'application/json',
+        Accept: 'text/plain',
         'User-Agent': 'Chronos-Satellite-Tracker/2.0',
       },
     });
-    if (!response.ok) throw new Error(`CelesTrak ${group}: HTTP ${response.status}`);
-    const payload = await response.json() as CelestrakRecord[] | CelestrakRecord;
-    return Array.isArray(payload) ? payload : [payload];
+
+    if (!response.ok) {
+      throw new Error(`CelesTrak ${group}: HTTP ${response.status}`);
+    }
+
+    return parseTleRecords(await response.text());
   } finally {
     clearTimeout(timeout);
   }
@@ -60,7 +82,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  // Keep upstream traffic low; clients and the CDN share this cached catalog.
+  res.setHeader('Cache-Control', 'public, s-maxage=7200, stale-while-revalidate=86400');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   const groupResults = await Promise.all(
@@ -70,26 +93,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       } catch (error) {
         return {
           group,
-          records: [] as CelestrakRecord[],
+          records: [] as SatelliteTle[],
           error: error instanceof Error ? error.message : 'Unknown upstream error',
         };
       }
     })
   );
 
-  const byNoradId = new Map<number, { noradId: number; line1: string; line2: string }>();
+  const byNoradId = new Map<number, SatelliteTle>();
   for (const result of groupResults) {
     const expectedIds = GROUPS[result.group];
     for (const expectedId of expectedIds) {
-      const record = result.records.find((entry) =>
-        Number(entry.NORAD_CAT_ID) === expectedId || Number(entry.TLE_LINE1?.slice(2, 7)) === expectedId
-      );
-      if (!record || !isValidRecord(record, expectedId)) continue;
-      byNoradId.set(expectedId, {
-        noradId: expectedId,
-        line1: record.TLE_LINE1!,
-        line2: record.TLE_LINE2!,
-      });
+      const record = result.records.find((entry) => entry.noradId === expectedId);
+      if (record) byNoradId.set(expectedId, record);
     }
   }
 
