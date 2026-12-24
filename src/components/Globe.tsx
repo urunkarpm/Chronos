@@ -46,6 +46,7 @@ export const Globe: React.FC<GlobeProps> = ({
   const globeInstanceRef = useRef<any>(null);
   const [globeReady, setGlobeReady] = useState(false);
   const [tleRevision, setTleRevision] = useState(0);
+  const [satelliteFeed, setSatelliteFeed] = useState<{ status: 'loading' | 'live' | 'unavailable'; count: number }>({ status: 'loading', count: 0 });
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
   const sunDirectionUniformRef = useRef(new THREE.Vector3(1, 0, 0));
   const cloudsMeshRef = useRef<THREE.Mesh | null>(null);
@@ -172,7 +173,16 @@ export const Globe: React.FC<GlobeProps> = ({
   useEffect(() => {
     let cancelled = false;
     refreshSatelliteCatalogTles().then((updated) => {
-      if (!cancelled && updated) setTleRevision((revision) => revision + 1);
+      if (cancelled) return;
+      const now = new Date();
+      const count = SATELLITE_CATALOG.filter((sat) => getSatellitePosition(sat, now) !== null).length;
+      setSatelliteFeed({ status: count > 0 ? 'live' : 'unavailable', count });
+      if (updated || count > 0) setTleRevision((revision) => revision + 1);
+    }).catch((error) => {
+      if (!cancelled) {
+        console.error('Satellite orbital data could not be initialized.', error);
+        setSatelliteFeed({ status: 'unavailable', count: 0 });
+      }
     });
     return () => { cancelled = true; };
   }, []);
@@ -786,6 +796,20 @@ export const Globe: React.FC<GlobeProps> = ({
       <div className="absolute bottom-3 left-3 z-10 pointer-events-none text-[9px] font-mono tracking-[0.12em] text-slate-400/55">
         NASA GIBS · VIIRS BLACK MARBLE
       </div>
+
+      {showSatellites && (
+        <div className="absolute bottom-3 right-3 z-20 pointer-events-none rounded-lg border border-white/10 bg-navy-950/85 px-3 py-2 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.12em]">
+            <span className={`h-1.5 w-1.5 rounded-full ${satelliteFeed.status === 'live' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : satelliteFeed.status === 'loading' ? 'bg-amber-300 animate-pulse' : 'bg-rose-400'}`} />
+            <span className={satelliteFeed.status === 'live' ? 'text-emerald-300' : satelliteFeed.status === 'loading' ? 'text-amber-200' : 'text-rose-300'}>
+              {satelliteFeed.status === 'live' ? `${satelliteFeed.count} SATELLITES TRACKED` : satelliteFeed.status === 'loading' ? 'ACQUIRING ORBITS' : 'ORBIT DATA UNAVAILABLE'}
+            </span>
+          </div>
+          <div className="mt-1 text-[9px] font-mono text-slate-500">
+            {satelliteFeed.status === 'live' ? 'LIVE SGP4 PROPAGATION' : satelliteFeed.status === 'loading' ? 'FETCHING FRESH TLE' : 'CHECK CONNECTION / RETRY'}
+          </div>
+        </div>
+      )}
 
       {/* Sleek Floating Hover Tag for Satellites */}
       {showSatellites && hoveredSatellite && !selectedSatelliteState && (
