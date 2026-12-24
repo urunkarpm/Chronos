@@ -148,9 +148,13 @@ export function getSatellitePosition(
     const gmst = satellite.gstime(date);
     const gd = satellite.eciToGeodetic(pv.position, gmst);
 
+    const lat = satellite.degreesLat(gd.latitude);
+    const lng = satellite.degreesLong(gd.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(gd.height) || gd.height <= 0) return null;
+
     return {
-      lat: satellite.degreesLat(gd.latitude),
-      lng: satellite.degreesLong(gd.longitude),
+      lat,
+      lng,
       globeAltitude: scaleAltitude(gd.height),
     };
   } catch {
@@ -315,7 +319,8 @@ export function createSatellite3DModel(sat: SatelliteDefinition): THREE.Group {
 
   const isStation = sat.type === 'space-station';
   const isTelescope = sat.type === 'telescope';
-  const s = isStation ? 0.48 : 0.34;
+  // Globe-world scale: the former sub-unit models were effectively sub-pixel at default zoom.
+  const s = isStation ? 2.4 : 1.8;
 
   const gold = new THREE.MeshPhysicalMaterial({
     color: 0xb8a27b, metalness: 0.72, roughness: 0.48,
@@ -415,22 +420,30 @@ export function createSatellite3DModel(sat: SatelliteDefinition): THREE.Group {
     }
   }
 
-  // Small identification beacon; avoid the oversized glowing ball and thick halo from the old model.
+  // High-contrast locator keeps spacecraft readable at normal globe zoom.
   const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.075 * s, 10, 8),
+    new THREE.SphereGeometry(0.24, 16, 12),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(sat.color) })
   );
-  beacon.position.set(0, 0.10 * s, 0);
+  beacon.position.set(0, 0.55, 0);
   beacon.name = 'tracking-beacon';
   group.add(beacon);
 
   const halo = new THREE.Mesh(
-    new THREE.RingGeometry(0.28 * s, 0.34 * s, 40),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(sat.color), transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(1.05, 1.28, 48),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(sat.color), transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
   );
   halo.rotation.x = Math.PI / 2;
   halo.name = 'tracking-halo';
   group.add(halo);
+
+  // Invisible hit target improves selection on touch screens without enlarging the visible model.
+  const hitTarget = new THREE.Mesh(
+    new THREE.SphereGeometry(1.35, 12, 8),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+  );
+  hitTarget.name = 'satellite-hit-target';
+  group.add(hitTarget);
 
   (group as any).__satelliteData = sat;
   return group;
