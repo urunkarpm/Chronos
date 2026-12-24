@@ -11,6 +11,7 @@ import {
   getSatellitePosition,
   getSatelliteOrbitalPath,
   createSatellite3DModel,
+  refreshSatelliteCatalogTles,
 } from '../utils/satelliteService';
 import { SatelliteTelemetryHUD } from './SatelliteTelemetryHUD';
 
@@ -44,6 +45,7 @@ export const Globe: React.FC<GlobeProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const globeInstanceRef = useRef<any>(null);
   const [globeReady, setGlobeReady] = useState(false);
+  const [tleRevision, setTleRevision] = useState(0);
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
   const cloudsMeshRef = useRef<THREE.Mesh | null>(null);
   const texturesRef = useRef<THREE.Texture[]>([]);
@@ -164,6 +166,15 @@ export const Globe: React.FC<GlobeProps> = ({
       };
     });
   }, [visibleRegions, pinnedRegionId, homeRegion, minuteKey]);
+
+  // Load fresh orbital elements once; stale bundled TLEs are intentionally not propagated.
+  useEffect(() => {
+    let cancelled = false;
+    refreshSatelliteCatalogTles().then((updated) => {
+      if (!cancelled && updated) setTleRevision((revision) => revision + 1);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // Initialize Globe.gl instance
   useEffect(() => {
@@ -640,7 +651,7 @@ export const Globe: React.FC<GlobeProps> = ({
     ).filter(Boolean) as SatelliteOrbitalPath[];
 
     globe.pathsData(paths);
-  }, [showSatellites]);
+  }, [showSatellites, tleRevision]);
 
   // 2. Dynamically highlight active satellite orbital path without rebuilding geometry
   useEffect(() => {
