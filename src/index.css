@@ -364,3 +364,24 @@
     opacity: 1 !important;
   }
 }
+
+/* Mapcn controls: keep the city-level controls aligned with Chronos dark glass surfaces. */
+.chronos-mapcn-controls > div {
+  background: rgba(7, 10, 18, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.chronos-mapcn-controls > div > button {
+  color: #e2e8f0;
+}
+
+.chronos-mapcn-controls > div > button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.chronos-mapcn-controls > div > button:not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.12);
+}
