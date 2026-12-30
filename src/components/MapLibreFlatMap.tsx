@@ -20,7 +20,7 @@ interface MapLibreFlatMapProps {
 const DEFAULT_CENTER: [number, number] = [0, 20];
 const DEFAULT_ZOOM = 1.65;
 
-const themeStyle = (theme: MapTileTheme): maplibregl.StyleSpecification => {
+export const themeStyle = (theme: MapTileTheme): maplibregl.StyleSpecification => {
   const satellite = theme === 'satellite';
   const baseTiles = satellite
     ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
