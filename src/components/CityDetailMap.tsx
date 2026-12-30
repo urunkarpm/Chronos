@@ -65,7 +65,7 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
         pitchWithRotate={false}
         dragRotate={false}
         renderWorldCopies={false}
-        attributionControl
+        attributionControl={{ compact: true }}
         cooperativeGestures={false}
       >
         <MapMarker longitude={region.lng} latitude={region.lat} anchor="bottom">
