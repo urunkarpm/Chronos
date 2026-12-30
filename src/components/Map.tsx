@@ -4,6 +4,7 @@ import { Satellite, Layers } from 'lucide-react';
 import { TimeRegion, MapProjection, MapTileTheme } from '../types';
 import { playUISound } from '../utils/timeUtils';
 import { MapLibreFlatMap } from './MapLibreFlatMap';
+import { CityDetailMap } from './CityDetailMap';
 
 const LazyGlobe = lazy(() => import('./Globe').then((module) => ({ default: module.Globe })));
 
@@ -49,6 +50,10 @@ export const MapComponent: React.FC<MapProps> = ({
   useEffect(() => {
     if (mapProjection === 'globe' && !hasLoadedGlobe) setHasLoadedGlobe(true);
   }, [mapProjection, hasLoadedGlobe]);
+
+  const selectedRegion = pinnedRegionId
+    ? visibleRegions.find((region) => region.id === pinnedRegionId) || null
+    : null;
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-navy-950 select-none">
@@ -123,6 +128,27 @@ export const MapComponent: React.FC<MapProps> = ({
           </Suspense>
         )}
       </motion.div>
+
+      {mapProjection === 'flat' && selectedRegion && (
+        <motion.div
+          className="absolute inset-0 z-30 h-full w-full"
+          initial={{ opacity: 0, scale: 1.025 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          aria-label={`Detailed map of ${selectedRegion.city}`}
+        >
+          <CityDetailMap
+            region={selectedRegion}
+            visibleRegions={visibleRegions}
+            currentTime={currentTime}
+            is24Hour={is24Hour}
+            mapTheme={mapTheme}
+            onClose={onResetMap}
+            onSelectRegion={onSelectRegion}
+            onToggleMapTheme={onToggleMapTheme}
+          />
+        </motion.div>
+      )}
     </div>
   );
 };
