@@ -97,7 +97,7 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
             </MarkerContent>
           </MapMarker>
         ))}
-        <MapControls position="bottom-right" showZoom showCompass />
+        <MapControls position="bottom-right" showZoom showCompass className="chronos-mapcn-controls" />
       </MapcnMap>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 pt-[max(12px,env(safe-area-inset-top))] sm:p-5">
