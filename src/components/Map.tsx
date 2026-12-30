@@ -143,10 +143,8 @@ export const MapComponent: React.FC<MapProps> = ({
             visibleRegions={visibleRegions}
             currentTime={currentTime}
             is24Hour={is24Hour}
-            mapTheme={mapTheme}
             onClose={onResetMap}
             onSelectRegion={onSelectRegion}
-            onToggleMapTheme={onToggleMapTheme}
           />
         </motion.div>
       )}
