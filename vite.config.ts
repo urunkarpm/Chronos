@@ -14,7 +14,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'framer-motion'],
-          'vendor-map': ['leaflet'],
+          'vendor-map': ['maplibre-gl'],
           'vendor-globe': ['globe.gl', 'three'],
           'vendor-lottie': ['lottie-react'],
         },
