@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Clock3, Layers, Satellite } from 'lucide-react';
-import { Map as MapcnMap, MapControls, MapMarker, MarkerContent } from '@/components/ui/map';
+import { Map as MapcnMap, MapControls, MapMarker, MarkerContent, useMap } from '@/components/ui/map';
 import { TimeRegion } from '../types';
 import { formatTimeInZone } from '../utils/timeUtils';
 import { themeStyle } from './MapLibreFlatMap';
@@ -23,6 +23,27 @@ const distanceKm = (a: TimeRegion, b: TimeRegion) => {
   const h = Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+};
+
+
+const CityMapCamera: React.FC<{ region: TimeRegion }> = ({ region }) => {
+  const { map, isLoaded } = useMap();
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+
+    // Start at the same regional scale as the world-map selection, then
+    // complete the city zoom on the Mapcn canvas for a continuous hand-off.
+    map.flyTo({
+      center: [region.lng, region.lat],
+      zoom: 12.4,
+      duration: 1050,
+      curve: 1.35,
+      essential: true,
+    });
+  }, [map, isLoaded, region.id, region.lat, region.lng]);
+
+  return null;
 };
 
 export const CityDetailMap: React.FC<CityDetailMapProps> = ({
@@ -56,7 +77,7 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
       <MapcnMap
         className="h-full w-full"
         center={[region.lng, region.lat]}
-        zoom={12.4}
+        zoom={6.1}
         minZoom={8}
         maxZoom={19}
         theme="dark"
@@ -68,6 +89,7 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
         attributionControl={{ compact: true }}
         cooperativeGestures={false}
       >
+        <CityMapCamera region={region} />
         <MapMarker longitude={region.lng} latitude={region.lat} anchor="bottom">
           <MarkerContent>
             <div className="pointer-events-none flex flex-col items-center gap-1.5">
