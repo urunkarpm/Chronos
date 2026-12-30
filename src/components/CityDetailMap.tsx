@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Clock3, Layers, Satellite } from 'lucide-react';
 import { Map as MapcnMap, MapControls, MapMarker, MarkerContent } from '@/components/ui/map';
-import { TimeRegion, MapTileTheme } from '../types';
+import { TimeRegion } from '../types';
 import { formatTimeInZone } from '../utils/timeUtils';
 import { themeStyle } from './MapLibreFlatMap';
 
@@ -10,10 +10,8 @@ interface CityDetailMapProps {
   visibleRegions: TimeRegion[];
   currentTime: Date;
   is24Hour: boolean;
-  mapTheme: MapTileTheme;
   onClose: () => void;
   onSelectRegion: (region: TimeRegion) => void;
-  onToggleMapTheme?: (theme: MapTileTheme) => void;
 }
 
 const distanceKm = (a: TimeRegion, b: TimeRegion) => {
@@ -32,11 +30,10 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
   visibleRegions,
   currentTime,
   is24Hour,
-  mapTheme,
   onClose,
   onSelectRegion,
-  onToggleMapTheme,
 }) => {
+  const [baseLayer, setBaseLayer] = useState<'streets' | 'satellite'>('streets');
   const nearbyRegions = useMemo(
     () => visibleRegions
       .filter((candidate) => candidate.id !== region.id)
@@ -48,8 +45,11 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
     [region, visibleRegions],
   );
   const localTime = formatTimeInZone(region.timezone, currentTime, is24Hour).hoursMinutes;
-  const style = useMemo(() => themeStyle(mapTheme), [mapTheme]);
-  const styles = useMemo(() => ({ light: style, dark: style }), [style]);
+  const styles = useMemo(() => {
+    if (baseLayer !== 'satellite') return undefined;
+    const satelliteStyle = themeStyle('satellite');
+    return { light: satelliteStyle, dark: satelliteStyle };
+  }, [baseLayer]);
 
   return (
     <div className="chronos-city-map absolute inset-0 h-full w-full overflow-hidden bg-navy-950">
@@ -70,7 +70,7 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
       >
         <MapMarker longitude={region.lng} latitude={region.lat} anchor="bottom">
           <MarkerContent>
-            <div className="flex flex-col items-center gap-1.5 pointer-events-none">
+            <div className="pointer-events-none flex flex-col items-center gap-1.5">
               <div className="flex items-center gap-2 rounded-full border border-gold-400/80 bg-navy-950/95 px-3 py-2 text-xs font-bold text-gold-300 shadow-[0_0_24px_rgba(212,175,55,0.35)] backdrop-blur-xl">
                 <span className="h-2 w-2 rounded-full bg-gold-400 shadow-[0_0_10px_rgba(212,175,55,0.9)]" />
                 {region.city}
@@ -89,7 +89,7 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
                   onSelectRegion(nearby);
                 }}
                 className="group flex max-w-[150px] items-center gap-1.5 rounded-full border border-white/20 bg-navy-950/90 px-2.5 py-1.5 text-[11px] font-semibold text-slate-100 shadow-lg backdrop-blur-md transition-colors hover:border-gold-400/70 hover:text-gold-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
-                title={`Open ${nearby.city}`}
+                title={'Open ' + nearby.city}
               >
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300 group-hover:bg-gold-400" />
                 <span className="truncate">{nearby.city}</span>
@@ -122,30 +122,32 @@ export const CityDetailMap: React.FC<CityDetailMapProps> = ({
               {localTime}
             </div>
           </div>
-          {onToggleMapTheme && (
-            <div className="flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-              <button
-                type="button"
-                onClick={() => onToggleMapTheme('satellite')}
-                aria-pressed={mapTheme === 'satellite'}
-                title="Satellite imagery"
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-[10px] font-bold transition-colors sm:px-2.5 ${mapTheme === 'satellite' ? 'bg-gold-500/20 text-gold-300' : 'text-slate-400 hover:text-slate-100'}`}
-              >
-                <Satellite className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline">Satellite</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleMapTheme('dark')}
-                aria-pressed={mapTheme === 'dark'}
-                title="Midnight map"
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-[10px] font-bold transition-colors sm:px-2.5 ${mapTheme === 'dark' ? 'bg-gold-500/20 text-gold-300' : 'text-slate-400 hover:text-slate-100'}`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline">Midnight</span>
-              </button>
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+            <button
+              type="button"
+              onClick={() => setBaseLayer('streets')}
+              aria-pressed={baseLayer === 'streets'}
+              title="Mapcn street map"
+              className={baseLayer === 'streets'
+                ? 'flex h-8 items-center gap-1.5 rounded-lg bg-gold-500/20 px-2 text-[10px] font-bold text-gold-300 sm:px-2.5'
+                : 'flex h-8 items-center gap-1.5 rounded-lg px-2 text-[10px] font-bold text-slate-400 transition-colors hover:text-slate-100 sm:px-2.5'}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span className="hidden xs:inline">Streets</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBaseLayer('satellite')}
+              aria-pressed={baseLayer === 'satellite'}
+              title="Satellite imagery"
+              className={baseLayer === 'satellite'
+                ? 'flex h-8 items-center gap-1.5 rounded-lg bg-gold-500/20 px-2 text-[10px] font-bold text-gold-300 sm:px-2.5'
+                : 'flex h-8 items-center gap-1.5 rounded-lg px-2 text-[10px] font-bold text-slate-400 transition-colors hover:text-slate-100 sm:px-2.5'}
+            >
+              <Satellite className="h-3.5 w-3.5" />
+              <span className="hidden xs:inline">Satellite</span>
+            </button>
+          </div>
         </div>
       </div>
       <div className="pointer-events-none absolute bottom-4 left-3 z-10 rounded-full border border-white/10 bg-navy-950/75 px-3 py-1.5 text-[10px] font-medium text-slate-400 backdrop-blur-md sm:bottom-5 sm:left-5">
