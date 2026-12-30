@@ -1,0 +1,55 @@
+name: Install Mapcn and verify Chronos
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mapcn-install-main
+  cancel-in-progress: false
+
+jobs:
+  install-mapcn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out Chronos
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install current project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install the official Mapcn map component
+        run: npx --yes shadcn@latest add @mapcn/map --yes
+
+      - name: Confirm Mapcn component was generated
+        run: test -s src/components/ui/map.tsx
+
+      - name: Verify TypeScript and production build
+        run: npm run build
+
+      - name: Commit official registry component and dependency lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Mapcn component and dependencies are already committed."
+          else
+            git commit -m "feat: install official Mapcn map component"
+            git push origin main
+          fi
