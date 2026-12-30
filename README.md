@@ -14,7 +14,8 @@
 ## 🌟 Key Features
 
 - 🗺️ **Dual Map & 3D Globe Projections**:
-  - **2D Flat Map (Leaflet)**: Keyless ArcGIS *Satellite Imagery* and *Midnight* vector themes with a live solar day/night terminator curve and shaded night polygon.
+  - **2D Global Map (MapLibre GL JS)**: Chronos world view with ArcGIS *Satellite Imagery* and *Midnight* themes, city/timezone markers, camera navigation, and the live solar day/night terminator.
+  - **City Detail Maps (Mapcn)**: Selecting a city transitions into a Mapcn-powered street-level map with neighbourhood detail, zoom/compass controls, nearby active-city markers, and a return-to-world interaction.
   - **3D WebGL Globe (Globe.gl + Three.js)**: Lazy-loaded 3D Earth with real-time solar lighting, city night-lights emissive map, ocean specular reflections, drifting volumetric cloud layer, and pulsing city radar rings.
 - 🛰️ **Real-Time SGP4 Orbital Satellite Tracking**:
   - Tracks cataloged spacecraft in 3D space using pure-JS SGP4 propagation (`satellite.js`), complete with custom Three.js 3D spacecraft models and closed 3D Keplerian orbital trajectory rings.
@@ -48,7 +49,7 @@
 - **Frontend**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
 - **Build & Bundling**: [Vite 6](https://vitejs.dev/) with lazy-loaded 3D Globe chunking and vendor code-splitting
 - **Styling & Animation**: [Tailwind CSS 3.4](https://tailwindcss.com/), [Framer Motion](https://www.framer.com/motion/), [Lottie React](https://lottiereact.com/), [Lucide Icons](https://lucide.dev/)
-- **2D Mapping**: [Leaflet](https://leafletjs.com/) + ArcGIS World Imagery & Dark Canvas tiles
+- **2D Mapping**: [MapLibre GL JS](https://maplibre.org/) + [Mapcn](https://www.mapcn.dev/) city-detail components with ArcGIS World Imagery & Dark Canvas tiles
 - **3D Globe & Orbital Math**: [Globe.gl](https://globe.gl/), [Three.js](https://threejs.org/), [satellite.js](https://github.com/shashwatak/satellite-js)
 - **Timezone & Geo**: [tz-lookup](https://github.com/dfilatov/tz-lookup) & `Intl.DateTimeFormat`
 
