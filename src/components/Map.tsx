@@ -138,6 +138,7 @@ export const MapComponent: React.FC<MapProps> = ({
           aria-label={`Detailed map of ${selectedRegion.city}`}
         >
           <CityDetailMap
+            key={selectedRegion.id}
             region={selectedRegion}
             visibleRegions={visibleRegions}
             currentTime={currentTime}
