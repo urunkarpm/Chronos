@@ -51,5 +51,6 @@ jobs:
             echo "Mapcn component and dependencies are already committed."
           else
             git commit -m "feat: install official Mapcn map component"
+            git pull --rebase origin main
             git push origin main
           fi
