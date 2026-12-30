@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import maplibregl, { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
+import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { TimeRegion, MapTileTheme } from '../types';
 import { formatTimeInZone, calculateTerminatorLine, escapeHtml } from '../utils/timeUtils';
