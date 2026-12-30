@@ -114,7 +114,10 @@ Chronos/
 │   │   ├── Globe.tsx              # 3D WebGL Globe, clouds, solar light & satellites
 │   │   ├── HolidaysSidebar.tsx    # Upcoming holidays drawer & state filter
 │   │   ├── HolidayWikiModal.tsx   # Wikipedia summary modal for holidays
-│   │   ├── Map.tsx                # 2D Leaflet map, terminator & lazy Globe host
+│   │   ├── CityDetailMap.tsx      # Mapcn street-level city map and nearby city markers
+│   │   ├── Map.tsx                # Global map / city detail transition and lazy Globe host
+│   │   ├── MapLibreFlatMap.tsx    # Chronos global MapLibre map and solar terminator
+│   │   ├── ui/map.tsx             # Official Mapcn composable map components
 │   │   ├── Navbar.tsx             # Floating glass header, search & mobile menu
 │   │   ├── PinnedDrawer.tsx       # Detailed city drawer (solar, weather, alerts)
 │   │   ├── SatelliteTelemetryHUD.tsx # Live SGP4 telemetry popover
